@@ -31,6 +31,7 @@ flutter:
     - assets/stories/kahf/
     - assets/stories/ibrahim/
     - assets/stories/sulaiman/
+    - assets/stories/ayoub/
 
   fonts:
     - family: AmiriQuran
