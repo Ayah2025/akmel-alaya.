@@ -179,7 +179,81 @@ const Story yunus = Story(
   ],
 );
 
-const List<Story> allStories = [abuAlFeel, yunus];
+const String _ndir = 'assets/stories/nuh';
+
+const Story nuh = Story(
+  id: 'nuh',
+  title: 'نوح عليه السلام',
+  subtitle: 'حكاية من سور نوح وهود والقمر',
+  cover: '$_ndir/page3.jpg',
+  pages: [
+    StoryPage(
+      text: 'بعد آدم، الناس عاشوا زمان طويل، وبعدين نسوا ربنا وبدأوا يعبدوا تماثيل. '
+          'ربنا بعت لهم نبي اسمه نوح عشان يرجّعهم.',
+      image: '$_ndir/page1.jpg',
+      narration: '$_ndir/page1.mp3',
+    ),
+    StoryPage(
+      text: 'نوح فضل ينصحهم سنين طويلة، بالليل والنهار، لكنهم سدّوا ودنهم وسخروا منه.',
+      image: '$_ndir/page2.jpg',
+      narration: '$_ndir/page2.mp3',
+      verseText: 'قَالَ رَبِّ إِنِّى دَعَوْتُ قَوْمِى لَيْلًۭا وَنَهَارًۭا',
+      verseSurah: 71,
+      verseAyahs: [5],
+    ),
+    StoryPage(
+      text: 'ربنا قال لنوح يبني سفينة كبيرة. والسفينة في الصحرا حاجة غريبة، فالناس ضحكوا عليه.',
+      image: '$_ndir/page3.jpg',
+      narration: '$_ndir/page3.mp3',
+      verseText: 'وَيَصْنَعُ ٱلْفُلْكَ وَكُلَّمَا مَرَّ عَلَيْهِ مَلَأٌۭ مِّن قَوْمِهِۦ سَخِرُوا۟ مِنْهُ ۚ '
+          'قَالَ إِن تَسْخَرُوا۟ مِنَّا فَإِنَّا نَسْخَرُ مِنكُمْ كَمَا تَسْخَرُونَ',
+      verseSurah: 11,
+      verseAyahs: [38],
+    ),
+    StoryPage(
+      text: 'لما خلصت السفينة، ربنا أمر نوح ياخد من كل حيوان اتنين، وياخد معاه المؤمنين.',
+      image: '$_ndir/page4.jpg',
+      narration: '$_ndir/page4.mp3',
+      verseText: 'حَتَّىٰٓ إِذَا جَآءَ أَمْرُنَا وَفَارَ ٱلتَّنُّورُ قُلْنَا ٱحْمِلْ فِيهَا مِن كُلٍّۢ زَوْجَيْنِ ٱثْنَيْنِ '
+          'وَأَهْلَكَ إِلَّا مَن سَبَقَ عَلَيْهِ ٱلْقَوْلُ وَمَنْ ءَامَنَ ۚ وَمَآ ءَامَنَ مَعَهُۥٓ إِلَّا قَلِيلٌۭ',
+      verseSurah: 11,
+      verseAyahs: [40],
+    ),
+    StoryPage(
+      text: 'المطر نزل بغزارة، والميه طلعت من الأرض، والدنيا بقت بحر.',
+      image: '$_ndir/page5.jpg',
+      narration: '$_ndir/page5.mp3',
+      verseText: 'فَفَتَحْنَآ أَبْوَٰبَ ٱلسَّمَآءِ بِمَآءٍۢ مُّنْهَمِرٍۢ',
+      verseSurah: 54,
+      verseAyahs: [11],
+    ),
+    StoryPage(
+      text: 'السفينة مشيت في الميه بين موج زي الجبال، ونوح كان خايف على ابنه اللي ما آمنش.',
+      image: '$_ndir/page6.jpg',
+      narration: '$_ndir/page6.mp3',
+      verseText: 'وَهِىَ تَجْرِى بِهِمْ فِى مَوْجٍۢ كَٱلْجِبَالِ وَنَادَىٰ نُوحٌ ٱبْنَهُۥ وَكَانَ فِى مَعْزِلٍۢ '
+          'يَٰبُنَىَّ ٱرْكَب مَّعَنَا وَلَا تَكُن مَّعَ ٱلْكَٰفِرِينَ',
+      verseSurah: 11,
+      verseAyahs: [42],
+    ),
+    StoryPage(
+      text: 'ربنا أمر الميه تنزل، والسفينة وقفت على جبل اسمه الجودي.',
+      image: '$_ndir/page7.jpg',
+      narration: '$_ndir/page7.mp3',
+      verseText: 'وَقِيلَ يَٰٓأَرْضُ ٱبْلَعِى مَآءَكِ وَيَٰسَمَآءُ أَقْلِعِى وَغِيضَ ٱلْمَآءُ وَقُضِىَ ٱلْأَمْرُ '
+          'وَٱسْتَوَتْ عَلَى ٱلْجُودِىِّ ۖ وَقِيلَ بُعْدًۭا لِّلْقَوْمِ ٱلظَّٰلِمِينَ',
+      verseSurah: 11,
+      verseAyahs: [44],
+    ),
+    StoryPage(
+      text: 'نوح نزل هو واللي معاه، وربنا بارك فيهم، وبدأت الحياة من جديد.',
+      image: '$_ndir/page8.jpg',
+      narration: '$_ndir/page8.mp3',
+    ),
+  ],
+);
+
+const List<Story> allStories = [abuAlFeel, yunus, nuh];
 
 /// Arabic names for the surahs the stories quote.
 const Map<int, String> kSurahNames = {

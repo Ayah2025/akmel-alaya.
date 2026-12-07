@@ -27,6 +27,7 @@ flutter:
   assets:
     - assets/stories/fil/
     - assets/stories/yunus/
+    - assets/stories/nuh/
 
   fonts:
     - family: AmiriQuran
