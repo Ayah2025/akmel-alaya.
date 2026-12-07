@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _ModeCard(
           icon: Icons.record_voice_over,
           title: 'وضع التحفيظ',
-          subtitle: 'استمع، كرر، ثم اختبر حفظك',
+          subtitle: 'السورة كاملة تتلى وتتكرر والآية على الشاشة',
           onTap: () => _open(
             MemorizeScreen(surahs: surahs, api: widget.api, audio: widget.audio),
           ),

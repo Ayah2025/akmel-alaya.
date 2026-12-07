@@ -9,6 +9,8 @@ abstract class AyahPlayer {
 
   Future<void> pause();
 
+  Future<void> resume();
+
   Future<void> stop();
 
   /// Registers a callback fired when the current recitation ends.
@@ -46,6 +48,15 @@ class AyahAudio implements AyahPlayer {
       await _player.pause();
     } catch (_) {
       // Pausing a stopped player is harmless.
+    }
+  }
+
+  @override
+  Future<void> resume() async {
+    try {
+      await _player.resume();
+    } catch (_) {
+      // Nothing to resume.
     }
   }
 

@@ -10,6 +10,10 @@ import 'package:akmel_alaya/screens/quiz_screen.dart';
 
 class FakePlayer implements AyahPlayer {
   final List<String> played = <String>[];
+  void Function()? _onComplete;
+
+  /// Simulates the recitation of the current ayah finishing.
+  void finish() => _onComplete?.call();
 
   @override
   Future<void> playUrl(String url) async => played.add(url);
@@ -18,10 +22,13 @@ class FakePlayer implements AyahPlayer {
   Future<void> pause() async {}
 
   @override
+  Future<void> resume() async {}
+
+  @override
   Future<void> stop() async {}
 
   @override
-  void onComplete(void Function()? callback) {}
+  void onComplete(void Function()? callback) => _onComplete = callback;
 
   @override
   Future<void> dispose() async {}
@@ -63,7 +70,8 @@ void main() {
     expect(find.textContaining('أحمد بن علي العجمي'), findsWidgets);
   });
 
-  testWidgets('memorize flow runs listen, repeat and test stages', (tester) async {
+  testWidgets('memorize mode plays the whole surah continuously',
+      (tester) async {
     final player = FakePlayer();
     await tester.pumpWidget(wrap(MemorizeScreen(
       surahs: const [Surah(number: 112, name: 'سورة الإخلاص', ayahCount: 4)],
@@ -72,46 +80,59 @@ void main() {
     )));
     await tester.pump();
 
-    // Setup screen, then start.
     expect(find.text('ابدئي التحفيظ'), findsOneWidget);
+    expect(find.text('التكرار'), findsOneWidget);
+    expect(find.textContaining('من أي آية'), findsNothing);
+
     await tester.tap(find.text('ابدئي التحفيظ'));
     await tester.pump();
     await tester.pump();
 
-    // Listen stage shows the ayah text and plays Al-Ajmi.
     expect(find.text('الآية 1 من 4'), findsOneWidget);
     expect(find.text('نص الآية رقم 1'), findsOneWidget);
-    expect(player.played.first,
+    expect(player.played.single,
         'https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/112001.mp3');
 
-    // Walk to the end of the listen stage.
+    // Advances on its own, ayah by ayah, without any tap.
+    player.finish();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('الآية 2 من 4'), findsOneWidget);
+    expect(player.played.last,
+        'https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/112002.mp3');
+
     for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('سمعتُ الآية، التالي'));
+      player.finish();
       await tester.pump();
       await tester.pump();
     }
-    expect(find.text('الآية 4 من 4'), findsOneWidget);
+    expect(find.text('انتهت السورة'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('انتقلي للتكرار'));
+  testWidgets('continuous repeat loops the surah until stopped', (tester) async {
+    final player = FakePlayer();
+    await tester.pumpWidget(wrap(MemorizeScreen(
+      surahs: const [Surah(number: 112, name: 'سورة الإخلاص', ayahCount: 4)],
+      api: FakeApi(),
+      audio: player,
+    )));
+    await tester.pump();
+
+    await tester.tap(find.text('مستمر'));
+    await tester.pump();
+    await tester.tap(find.text('ابدئي التحفيظ'));
     await tester.pump();
     await tester.pump();
 
-    // Repeat stage starts again from the first ayah.
+    for (var i = 0; i < 4; i++) {
+      player.finish();
+      await tester.pump();
+      await tester.pump();
+    }
+
     expect(find.text('الآية 1 من 4'), findsOneWidget);
-    expect(find.textContaining('كرري الآية ثلاث مرات'), findsOneWidget);
-
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('كررتُ الآية، التالية'));
-      await tester.pump();
-      await tester.pump();
-    }
-    await tester.tap(find.text('ابدئي الاختبار'));
-    await tester.pump();
-    await tester.pump();
-
-    // Test stage hides the text and offers choices.
-    expect(find.text('استمعي جيدًا ثم اختاري الآية'), findsOneWidget);
-    expect(find.text('تأكيد الاختيار'), findsOneWidget);
+    expect(find.text('انتهت السورة'), findsNothing);
+    expect(player.played.length, 5);
   });
 
   testWidgets('quiz mode builds questions and shows the score screen',
