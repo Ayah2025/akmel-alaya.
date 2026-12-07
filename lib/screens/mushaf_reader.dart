@@ -335,10 +335,20 @@ class _MushafPage extends StatelessWidget {
                           _blockWidget(context, block, size),
                       ],
                     );
+                    if (!scrolls) return ClipRect(child: column);
+                    // When even وسط is too big for the page it scrolls, and the
+                    // window it scrolls in is a whole number of lines tall, so
+                    // the bottom edge always falls between two lines and never
+                    // slices one.
+                    final line = size * 1.9;
+                    final visible = (height / line).floor() * line;
                     return ClipRect(
-                      child: scrolls
-                          ? SingleChildScrollView(child: column)
-                          : column,
+                      child: Center(
+                        child: SizedBox(
+                          height: visible,
+                          child: SingleChildScrollView(child: column),
+                        ),
+                      ),
                     );
                   },
                 ),
