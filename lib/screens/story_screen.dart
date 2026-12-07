@@ -201,7 +201,7 @@ class _StoryScreenState extends State<StoryScreen> {
                           constraints.maxHeight -
                           textPainter.height -
                           cardPad * 2 -
-                          60;
+                          100;
                       imageHeight = imageHeight.clamp(80.0, maxImage);
 
                       return SingleChildScrollView(
