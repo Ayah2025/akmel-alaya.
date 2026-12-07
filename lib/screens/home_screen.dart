@@ -150,6 +150,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 22),
         _ModeCard(
+          icon: Icons.menu_book,
+          title: 'المصحف',
+          subtitle: 'المصحف كاملاً، ٦٠٤ صفحات، يعمل بدون إنترنت',
+          onTap: () => _open(MushafScreen(prefs: widget.prefs)),
+        ),
+        const SizedBox(height: 14),
+        _ModeCard(
           icon: Icons.record_voice_over,
           title: 'وضع التحفيظ',
           subtitle: 'السورة كاملة تتلى وتتكرر والآية على الشاشة',
@@ -172,13 +179,6 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'قصص الأنبياء والصحابة',
           subtitle: 'حكايات بصوت وصور للأطفال',
           onTap: () => _open(StoriesScreen(audio: widget.audio)),
-        ),
-        const SizedBox(height: 14),
-        _ModeCard(
-          icon: Icons.menu_book,
-          title: 'المصحف',
-          subtitle: 'المصحف كاملاً، ٦٠٤ صفحات، يعمل بدون إنترنت',
-          onTap: () => _open(MushafScreen(prefs: widget.prefs)),
         ),
         const SizedBox(height: 24),
         const Text(

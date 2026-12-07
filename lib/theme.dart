@@ -41,3 +41,17 @@ const TextStyle kAyahTextSmall = TextStyle(
   fontSize: 19,
   height: 1.9,
 );
+
+/// The mushaf's own palette: warm paper, deep ink and gold, the way a printed
+/// mushaf reads, with a night set that is truly dark.
+const Color kMushafPaper = Color(0xFFFBF7EB);
+const Color kMushafInk = Color(0xFF1E2A24);
+const Color kMushafGreen = Color(0xFF0E3A2C);
+const Color kMushafGold = Color(0xFFA97C2F);
+const Color kMushafLine = Color(0xFFE9DDC6);
+const Color kMushafBand = Color(0xFFF1E7D0);
+const Color kMushafNightPaper = Color(0xFF0C1411);
+const Color kMushafNightInk = Color(0xFFEAE3D1);
+const Color kMushafNightBand = Color(0xFF16261F);
+const Color kMushafNightLine = Color(0xFF24382E);
+const Color kMushafNightGold = Color(0xFFCBA75A);

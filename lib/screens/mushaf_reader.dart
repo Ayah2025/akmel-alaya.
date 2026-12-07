@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../mushaf/mushaf_data.dart';
 import '../mushaf/mushaf_prefs.dart';
+import '../theme.dart';
 
 /// Reads the mushaf page by page, exactly as it is printed.
 class MushafReader extends StatefulWidget {
@@ -95,11 +96,12 @@ class _MushafReaderState extends State<MushafReader> {
       animation: widget.prefs,
       builder: (context, _) {
         final night = widget.prefs.night;
-        final bg = night ? const Color(0xFF0E1512) : const Color(0xFFF8F5EC);
-        final fg = night ? const Color(0xFFE8E1D2) : const Color(0xFF1B1B1B);
+        final bg = night ? kMushafNightPaper : kMushafPaper;
+        final fg = night ? kMushafNightInk : kMushafInk;
         return Scaffold(
           backgroundColor: bg,
           appBar: AppBar(
+            backgroundColor: kMushafGreen,
             title: Text('صفحة ${arabicDigits(_page)}'),
             actions: [
               IconButton(
@@ -194,9 +196,9 @@ class _MushafPage extends StatelessWidget {
       spans.add(TextSpan(text: '${ayah.text} '));
       spans.add(TextSpan(
         text: ' ﴿${arabicDigits(ayah.ayah)}﴾ ',
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'AmiriQuran',
-          color: Color(0xFFB08B3E),
+          color: night ? kMushafNightGold : kMushafGold,
           fontSize: 20,
         ),
       ));
@@ -276,10 +278,11 @@ class _MushafPage extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              color: night ? const Color(0xFF16241E) : const Color(0xFFEDE4D0),
-              borderRadius: BorderRadius.circular(8),
+              color: night ? kMushafNightBand : kMushafBand,
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: night ? const Color(0xFF2A4034) : const Color(0xFFDCCDA8),
+                color: night ? kMushafNightGold : kMushafGold,
+                width: 0.8,
               ),
             ),
             child: Text(
@@ -288,7 +291,7 @@ class _MushafPage extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'AmiriQuran',
                 fontSize: 20,
-                color: night ? const Color(0xFFD9C48C) : const Color(0xFF7A5A1E),
+                color: night ? kMushafNightGold : kMushafGold,
               ),
             ),
           ),
@@ -341,9 +344,7 @@ class _MushafPage extends StatelessWidget {
                         column: column,
                         availableHeight: height,
                         lineHeight: size * 1.9,
-                        hintColor: night
-                            ? const Color(0xFF9FB5A8)
-                            : const Color(0xFF7A6A45),
+                        hintColor: night ? kMushafNightGold : kMushafGold,
                       ),
                     );
                   },
@@ -380,7 +381,7 @@ class _MushafPage extends StatelessWidget {
   }
 
   Widget _pageFooter() {
-    final line = night ? const Color(0xFF2A4034) : const Color(0xFFDCCDA8);
+    final line = night ? kMushafNightLine : kMushafLine;
     return Padding(
       padding: const EdgeInsets.fromLTRB(30, 4, 30, 10),
       child: Row(
@@ -393,7 +394,7 @@ class _MushafPage extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'AmiriQuran',
                 fontSize: 17,
-                color: night ? const Color(0xFF9FB5A8) : const Color(0xFF7A6A45),
+                color: night ? kMushafNightGold : kMushafGold,
               ),
             ),
           ),

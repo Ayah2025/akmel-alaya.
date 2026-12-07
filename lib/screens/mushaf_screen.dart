@@ -98,7 +98,9 @@ class _MushafScreenState extends State<MushafScreen> {
   Widget build(BuildContext context) {
     final data = _data;
     return Scaffold(
+      backgroundColor: kMushafPaper,
       appBar: AppBar(
+        backgroundColor: kMushafGreen,
         title: const Text('المصحف'),
         actions: [
           IconButton(
@@ -134,16 +136,16 @@ class _MushafScreenState extends State<MushafScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Material(
-              color: kGreen,
-              borderRadius: BorderRadius.circular(16),
+              color: kMushafGreen,
+              borderRadius: BorderRadius.circular(18),
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
                 onTap: () => _open(prefs.lastPage!),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Row(
                     children: [
-                      const Icon(Icons.bookmark, color: kGold),
+                      const Icon(Icons.bookmark, color: kMushafGold),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -194,12 +196,12 @@ class _MushafScreenState extends State<MushafScreen> {
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: kLine),
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: kMushafLine),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: kLine),
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: kMushafLine),
               ),
             ),
           ),
@@ -207,41 +209,88 @@ class _MushafScreenState extends State<MushafScreen> {
         Expanded(
           child: list.isEmpty
               ? const Center(child: Text('لا توجد سورة بهذا الاسم'))
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                   itemCount: list.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final surah = list[index];
-                    return ListTile(
-                      onTap: () => _open(surah.firstPage),
-                      leading: Container(
-                        width: 42,
-                        height: 42,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE3EFE7),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          arabicDigits(surah.number),
-                          style: const TextStyle(
-                            color: kGreen,
-                            fontWeight: FontWeight.bold,
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => _open(surah.firstPage),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: kMushafLine),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x0F0E3A2C),
+                                  blurRadius: 10,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: kMushafGreen,
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: Text(
+                                    arabicDigits(surah.number),
+                                    style: const TextStyle(
+                                      color: kMushafGold,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'سورة ${surah.name}',
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: kMushafGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        '${surah.type} • ${arabicDigits(surah.ayahCount)} آية • صفحة ${arabicDigits(surah.firstPage)}',
+                                        style: const TextStyle(
+                                          color: Color(0xFF7C8A80),
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_left,
+                                  color: kMushafGold,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      title: Text(
-                        'سورة ${surah.name}',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: kGreen,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${surah.type} - ${arabicDigits(surah.ayahCount)} آية'
-                        ' - صفحة ${arabicDigits(surah.firstPage)}',
                       ),
                     );
                   },
