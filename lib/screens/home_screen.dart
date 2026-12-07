@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ayah_audio.dart';
 import '../models.dart';
+import '../mushaf/mushaf_data.dart';
+import '../rewards.dart';
 import '../quran_api.dart';
 import '../mushaf/mushaf_prefs.dart';
 import '../theme.dart';
@@ -15,12 +17,14 @@ class HomeScreen extends StatefulWidget {
   final QuranApi api;
   final AyahPlayer audio;
   final MushafPrefs prefs;
+  final Rewards rewards;
 
   const HomeScreen({
     super.key,
     required this.api,
     required this.audio,
     required this.prefs,
+    required this.rewards,
   });
 
   @override
@@ -90,6 +94,60 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// The stars she has collected so far, shown the moment she comes back from
+  /// a story or a quiz.
+  Widget _starStrip() {
+    return ListenableBuilder(
+      listenable: widget.rewards,
+      builder: (context, _) {
+        final stars = widget.rewards.stars;
+        final stories = widget.rewards.stories.length;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: kLine),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.star_rounded, color: kGold, size: 34),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      stars == 0
+                          ? 'لسه مفيش نجوم'
+                          : '${arabicDigits(stars)} ${stars == 1 ? 'نجمة' : 'نجوم'}',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: kGreen,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      stars == 0
+                          ? 'اكملي قصة أو اختبار وخدي أول نجمة'
+                          : stories == 0
+                              ? 'اكملي قصة وخدي نجمة'
+                              : 'خلصتي ${arabicDigits(stories)} ${stories == 1 ? 'قصة' : 'قصص'}',
+                      style: const TextStyle(color: Colors.grey, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              if (stories > 0)
+                const Icon(Icons.auto_stories, color: kGold, size: 22),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _errorView() {
     return Column(
       children: [
@@ -148,7 +206,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
+        _starStrip(),
+        const SizedBox(height: 18),
         _ModeCard(
           icon: Icons.menu_book,
           title: 'المصحف',
@@ -170,7 +230,12 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'اختبار الحفظ',
           subtitle: 'اسمع الآية واختر التي تليها',
           onTap: () => _open(
-            QuizScreen(surahs: surahs, api: widget.api, audio: widget.audio),
+            QuizScreen(
+              surahs: surahs,
+              api: widget.api,
+              audio: widget.audio,
+              rewards: widget.rewards,
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -178,7 +243,9 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icons.auto_stories,
           title: 'قصص الأنبياء والصحابة',
           subtitle: 'حكايات بصوت وصور للأطفال',
-          onTap: () => _open(StoriesScreen(audio: widget.audio)),
+          onTap: () => _open(
+            StoriesScreen(audio: widget.audio, rewards: widget.rewards),
+          ),
         ),
         const SizedBox(height: 24),
         const Text(

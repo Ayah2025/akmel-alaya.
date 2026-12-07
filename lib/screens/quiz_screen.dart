@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../ayah_audio.dart';
 import '../models.dart';
 import '../quran_api.dart';
+import '../mushaf/mushaf_data.dart';
+import '../rewards.dart';
 import '../theme.dart';
 
 class QuizQuestion {
@@ -24,12 +26,14 @@ class QuizScreen extends StatefulWidget {
   final List<Surah> surahs;
   final QuranApi api;
   final AyahPlayer audio;
+  final Rewards rewards;
 
   const QuizScreen({
     super.key,
     required this.surahs,
     required this.api,
     required this.audio,
+    required this.rewards,
   });
 
   @override
@@ -45,6 +49,7 @@ class _QuizScreenState extends State<QuizScreen> {
   List<QuizQuestion> quiz = const [];
   int index = 0;
   int score = 0;
+  int gainedStars = 0;
   int? selectedOption;
 
   bool loading = false;
@@ -112,6 +117,7 @@ class _QuizScreenState extends State<QuizScreen> {
         quiz = generated;
         index = 0;
         score = 0;
+        gainedStars = 0;
         selectedOption = null;
         checked = false;
         started = true;
@@ -162,8 +168,9 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void nextQuestion() {
     widget.audio.stop();
+    final last = index == quiz.length - 1;
     setState(() {
-      if (index == quiz.length - 1) {
+      if (last) {
         finished = true;
       } else {
         index++;
@@ -172,6 +179,17 @@ class _QuizScreenState extends State<QuizScreen> {
         audioStatus = 'اضغطي للاستماع إلى الآية';
       }
     });
+    if (last) _awardStars();
+  }
+
+  /// Stars for this run, counting only what beats her best on this surah.
+  Future<void> _awardStars() async {
+    final gained = await widget.rewards.finishQuiz(
+      '${currentSurah.number}',
+      score,
+    );
+    if (!mounted) return;
+    setState(() => gainedStars = gained);
   }
 
   void restart() {
@@ -509,6 +527,24 @@ class _QuizScreenState extends State<QuizScreen> {
             'إجابات صحيحة',
             style: const TextStyle(fontSize: 19),
           ),
+          if (gainedStars > 0) ...[
+            const SizedBox(height: 14),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.star_rounded, color: kGold, size: 32),
+                const SizedBox(width: 6),
+                Text(
+                  'خدتي ${arabicDigits(gainedStars)} نجمة',
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: kGold,
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (quiz.length < questionCount) ...[
             const SizedBox(height: 14),
             Text(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../ayah_audio.dart';
+import '../rewards.dart';
 import '../stories/story.dart';
 import '../theme.dart';
 import 'story_screen.dart';
@@ -8,8 +9,9 @@ import 'story_screen.dart';
 /// The children's stories list.
 class StoriesScreen extends StatelessWidget {
   final AyahPlayer audio;
+  final Rewards rewards;
 
-  const StoriesScreen({super.key, required this.audio});
+  const StoriesScreen({super.key, required this.audio, required this.rewards});
 
   @override
   Widget build(BuildContext context) {
@@ -34,8 +36,11 @@ class StoriesScreen extends StatelessWidget {
                           audio.stop();
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  StoryScreen(story: story, audio: audio),
+                              builder: (_) => StoryScreen(
+                                story: story,
+                                audio: audio,
+                                rewards: rewards,
+                              ),
                             ),
                           );
                         },
@@ -86,10 +91,21 @@ class StoriesScreen extends StatelessWidget {
                                         ],
                                       ),
                                     ),
-                                    Text(
-                                      '${story.pages.length} صفحات',
-                                      style: const TextStyle(
-                                        color: Colors.grey,
+                                    ListenableBuilder(
+                                      listenable: rewards,
+                                      builder: (context, _) => Text(
+                                        rewards.hasRead(story.id)
+                                            ? 'خلصتها'
+                                            : '${story.pages.length} صفحات',
+                                        style: TextStyle(
+                                          color: rewards.hasRead(story.id)
+                                              ? kGold
+                                              : Colors.grey,
+                                          fontWeight:
+                                              rewards.hasRead(story.id)
+                                                  ? FontWeight.bold
+                                                  : FontWeight.normal,
+                                        ),
                                       ),
                                     ),
                                     const Icon(

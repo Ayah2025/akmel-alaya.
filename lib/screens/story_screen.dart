@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ayah_audio.dart';
 import '../models.dart';
+import '../rewards.dart';
 import '../stories/story.dart';
 import '../theme.dart';
 
@@ -10,8 +11,14 @@ import '../theme.dart';
 class StoryScreen extends StatefulWidget {
   final Story story;
   final AyahPlayer audio;
+  final Rewards rewards;
 
-  const StoryScreen({super.key, required this.story, required this.audio});
+  const StoryScreen({
+    super.key,
+    required this.story,
+    required this.audio,
+    required this.rewards,
+  });
 
   @override
   State<StoryScreen> createState() => _StoryScreenState();
@@ -116,6 +123,19 @@ class _StoryScreenState extends State<StoryScreen> {
     }
   }
 
+  /// Reaching the last page finishes the story and earns its star once.
+  Future<void> _maybeAwardStar() async {
+    if (index != widget.story.pages.length - 1) return;
+    final earned = await widget.rewards.finishStory(widget.story.id);
+    if (!earned || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('خلصتي القصة! خدتي نجمة ⭐'),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
   void _startVerse() {
     final id = ++playbackId;
     _playVerse(0, id);
@@ -140,6 +160,7 @@ class _StoryScreenState extends State<StoryScreen> {
       status = '';
     });
     _precacheNearby();
+    _maybeAwardStar();
     if (autoplay) {
       _playNarration();
     }

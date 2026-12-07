@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:akmel_alaya/ayah_audio.dart';
+import 'package:akmel_alaya/rewards.dart';
 import 'package:akmel_alaya/models.dart';
 import 'package:akmel_alaya/quran_api.dart';
 import 'package:akmel_alaya/mushaf/mushaf_prefs.dart';
@@ -85,7 +86,7 @@ Widget wrap(Widget child) => MaterialApp(
 
 void main() {
   testWidgets('home lists both modes', (tester) async {
-    await tester.pumpWidget(wrap(HomeScreen(api: FakeApi(), audio: FakePlayer(), prefs: MushafPrefs())));
+    await tester.pumpWidget(wrap(HomeScreen(api: FakeApi(), audio: FakePlayer(), prefs: MushafPrefs(), rewards: Rewards())));
     await tester.pump();
     await tester.pump();
 
@@ -166,6 +167,7 @@ void main() {
       surahs: const [Surah(number: 112, name: 'سورة الإخلاص', ayahCount: 4)],
       api: FakeApi(),
       audio: player,
+      rewards: Rewards(),
     )));
     await tester.pump();
 
@@ -208,6 +210,7 @@ void main() {
       surahs: const [Surah(number: 112, name: 'سورة الإخلاص', ayahCount: 12)],
       api: FakeApi(),
       audio: FakePlayer(),
+      rewards: Rewards(),
     )));
     await tester.pump();
     expect(find.text('الاختبار 10 أسئلة، ودرجتك من 10.'), findsOneWidget);
@@ -219,6 +222,7 @@ void main() {
       surahs: const [Surah(number: 112, name: 'سورة الكوثر', ayahCount: 2)],
       api: FakeTwoAyahApi(),
       audio: player,
+      rewards: Rewards(),
     )));
     await tester.pump();
     expect(find.text('الاختبار سؤال واحد، ودرجتك من 1.'), findsOneWidget);
@@ -256,7 +260,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final player = FakePlayer();
-    await tester.pumpWidget(wrap(StoriesScreen(audio: player)));
+    await tester.pumpWidget(wrap(StoriesScreen(audio: player, rewards: Rewards())));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -293,7 +297,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final player = FakePlayer();
-    await tester.pumpWidget(wrap(StoriesScreen(audio: player)));
+    await tester.pumpWidget(wrap(StoriesScreen(audio: player, rewards: Rewards())));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
