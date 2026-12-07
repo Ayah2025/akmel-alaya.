@@ -111,3 +111,15 @@ const Story abuAlFeel = Story(
 );
 
 const List<Story> allStories = [abuAlFeel];
+
+/// Arabic names for the surahs the stories quote.
+const Map<int, String> kSurahNames = {
+  11: 'هود',
+  21: 'الأنبياء',
+  37: 'الصافات',
+  54: 'القمر',
+  71: 'نوح',
+  105: 'الفيل',
+};
+
+String surahNameOf(int number) => kSurahNames[number] ?? 'سورة $number';
