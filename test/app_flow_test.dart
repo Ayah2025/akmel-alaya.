@@ -160,6 +160,32 @@ void main() {
     expect(player.played.length, 5);
   });
 
+  testWidgets('adhkar open from home and show the morning adhkar',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(wrap(HomeScreen(
+      api: FakeApi(),
+      audio: FakePlayer(),
+      prefs: MushafPrefs(),
+      rewards: Rewards(),
+    )));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('أذكار وأدعية'));
+    await tester.pump();
+    await tester.tap(find.text('أذكار وأدعية'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('أذكار الصباح'), findsOneWidget);
+    await tester.tap(find.text('أذكار الصباح'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('أَصْبَحْنَا'), findsWidgets);
+    expect(find.textContaining('تقولها أول ما تفتح عينك'), findsOneWidget);
+  });
+
   testWidgets('quiz mode builds questions and shows the score screen',
       (tester) async {
     final player = FakePlayer();

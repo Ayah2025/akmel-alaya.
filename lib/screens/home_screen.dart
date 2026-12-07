@@ -7,6 +7,7 @@ import '../rewards.dart';
 import '../quran_api.dart';
 import '../mushaf/mushaf_prefs.dart';
 import '../theme.dart';
+import 'adhkar_screen.dart';
 import 'memorize_screen.dart';
 import 'mushaf_screen.dart';
 import 'quiz_screen.dart';
@@ -246,6 +247,13 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: () => _open(
             StoriesScreen(audio: widget.audio, rewards: widget.rewards),
           ),
+        ),
+        const SizedBox(height: 14),
+        _ModeCard(
+          icon: Icons.mosque,
+          title: 'أذكار وأدعية',
+          subtitle: 'أذكار الصبح والمساء والنوم والأكل، قصيرة وسهلة',
+          onTap: () => _open(const AdhkarScreen()),
         ),
         const SizedBox(height: 24),
         const Text(
