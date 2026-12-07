@@ -273,7 +273,7 @@ class _MushafScreenState extends State<MushafScreen> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        '${surah.type} • ${arabicDigits(surah.ayahCount)} آية • صفحة ${arabicDigits(surah.firstPage)}',
+                                        '${surah.type} • ${arabicDigits(surah.ayahCount)} آية • تبدأ صفحة ${arabicDigits(surah.firstPage)}',
                                         style: const TextStyle(
                                           color: Color(0xFF7C8A80),
                                           fontSize: 13,
