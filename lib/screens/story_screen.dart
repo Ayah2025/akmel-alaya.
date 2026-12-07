@@ -142,149 +142,169 @@ class _StoryScreenState extends State<StoryScreen> {
           Center(
             child: Padding(
               padding: const EdgeInsets.only(left: 16),
-              child: Text('${index + 1} / $total'),
+              child: Text('${index + 1} من $total'),
             ),
           ),
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: Image.asset(page.image, fit: BoxFit.cover),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: kLine),
-                ),
-                child: Text(
-                  page.text,
-                  style: const TextStyle(fontSize: 19, height: 1.9),
-                ),
-              ),
-              if (page.hasVerse) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3EFE4),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: kGold),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final height = (constraints.maxWidth * 0.75).clamp(
+                        170.0,
+                        340.0,
+                      );
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: SizedBox(
+                          height: height,
+                          width: double.infinity,
+                          child: Image.asset(page.image, fit: BoxFit.cover),
+                        ),
+                      );
+                    },
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: kLine),
+                    ),
+                    child: Text(
+                      page.text,
+                      style: const TextStyle(fontSize: 19, height: 1.9),
+                    ),
+                  ),
+                  if (page.hasVerse) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3EFE4),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: kGold),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(Icons.auto_stories, size: 18, color: kGreen),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'الآية',
-                            style: TextStyle(
-                              color: kGreen,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.auto_stories,
+                                size: 18,
+                                color: kGreen,
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'الآية',
+                                style: TextStyle(
+                                  color: kGreen,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                'سورة الفيل: ${page.verseAyahs.join('-')}',
+                                style: const TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ),
-                          const Spacer(),
+                          const SizedBox(height: 10),
                           Text(
-                            'سورة الفيل: ${page.verseAyahs.join('-')}',
-                            style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
+                            page.verseText!,
+                            textAlign: TextAlign.center,
+                            style: kAyahTextSmall,
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: playing ? _stop : _startVerse,
+                            icon: const Icon(Icons.play_arrow),
+                            label: const Text('استمعي للآية'),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        page.verseText!,
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  if (status.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        status,
                         textAlign: TextAlign.center,
-                        style: kAyahTextSmall,
+                        style: const TextStyle(color: Colors.grey),
                       ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: playing ? _stop : _startVerse,
-                        icon: const Icon(Icons.play_arrow),
-                        label: const Text('استمعي للآية'),
+                    ),
+                  ElevatedButton.icon(
+                    onPressed: playing ? _stop : _playNarration,
+                    icon: Icon(playing ? Icons.stop : Icons.volume_up),
+                    label: Text(playing ? 'إيقاف' : 'اسمعي الحكاية'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.all(16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: index == 0 ? null : () => _goTo(index - 1),
+                          child: const Text('السابق'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: index == total - 1
+                              ? null
+                              : () => _goTo(index + 1),
+                          child: const Text('التالي'),
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
-              const SizedBox(height: 14),
-              if (status.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    status,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.grey),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List<Widget>.generate(total, (i) {
+                      return Container(
+                        width: i == index ? 18 : 7,
+                        height: 7,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: i == index ? kGreen : kLine,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      );
+                    }),
                   ),
-                ),
-              ElevatedButton.icon(
-                onPressed: playing ? _stop : _playNarration,
-                icon: Icon(playing ? Icons.stop : Icons.volume_up),
-                label: Text(playing ? 'إيقاف' : 'اسمعي الحكاية'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kGreen,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.all(16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: index == 0 ? null : () => _goTo(index - 1),
-                      child: const Text('السابق'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: index == total - 1 ? null : () => _goTo(index + 1),
-                      child: const Text('التالي'),
-                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: autoAdvance,
+                    onChanged: (value) => setState(() => autoAdvance = value),
+                    title: const Text('انتقال تلقائي للصفحة اللي بعدها'),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List<Widget>.generate(total, (i) {
-                  return Container(
-                    width: i == index ? 18 : 7,
-                    height: 7,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: i == index ? kGreen : kLine,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  );
-                }),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: autoAdvance,
-                onChanged: (value) => setState(() => autoAdvance = value),
-                title: const Text('انتقال تلقائي للصفحة اللي بعدها'),
-              ),
-            ],
+            ),
           ),
         ),
       ),
