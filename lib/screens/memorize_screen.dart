@@ -40,6 +40,9 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
   String status = '';
   int playbackId = 0;
 
+  /// How much of the ayah is hidden for self-testing: 0 nothing, 4 all of it.
+  int hideLevel = 0;
+
   Surah get currentSurah => widget.surahs.firstWhere(
         (s) => s.number == selectedSurah,
         orElse: () => widget.surahs.first,
@@ -342,6 +345,98 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
     );
   }
 
+
+  /// The ayah as spans, with the last words covered so the child can say them.
+  List<InlineSpan> _ayahSpans(String text, int level) {
+    final words = text.split(' ').where((w) => w.trim().isNotEmpty).toList();
+    if (level <= 0) return [TextSpan(text: text)];
+    final hidden = ((words.length * level) / 4).round().clamp(0, words.length);
+    final firstHidden = words.length - hidden;
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < words.length; i++) {
+      if (i >= firstHidden) {
+        spans.add(WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Container(
+            width: (words[i].length * 11.0).clamp(26.0, 120.0),
+            height: 22,
+            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3EFE7),
+              borderRadius: BorderRadius.circular(7),
+            ),
+          ),
+        ));
+      } else {
+        spans.add(TextSpan(text: '${words[i]} '));
+      }
+    }
+    return spans;
+  }
+
+  Widget _hideBar() {
+    return _panel(
+      Column(
+        children: [
+          const Text(
+            'وضع الحفظ',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: kGreen,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            hideLevel == 0
+                ? 'اضغطي «أخفي كلمة زيادة» شوية بشوية، وخلي الطفل يقول الباقي لوحده.'
+                : 'المخفي ${((hideLevel * 100) / 4).round()}٪ من آخر الآية.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.grey, height: 1.6),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: hideLevel >= 4
+                      ? null
+                      : () => setState(() => hideLevel++),
+                  icon: const Icon(Icons.visibility_off),
+                  label: const Text('أخفي كلمة زيادة'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.all(14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: hideLevel == 0
+                      ? null
+                      : () => setState(() => hideLevel = 0),
+                  icon: const Icon(Icons.visibility),
+                  label: const Text('أظهري الآية'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.all(14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _playerView() {
     final progress = (index + 1) / ayat.length;
 
@@ -371,16 +466,21 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
             children: [
               const Icon(Icons.menu_book, size: 34, color: kGold),
               const SizedBox(height: 10),
-              Text(
-                currentAyah.text,
+              Text.rich(
+                TextSpan(
+                  style: kAyahText,
+                  children: _ayahSpans(currentAyah.text, hideLevel),
+                ),
                 textAlign: TextAlign.center,
-                style: kAyahText,
+                textDirection: TextDirection.rtl,
               ),
               const SizedBox(height: 10),
               Text(status, style: const TextStyle(color: Colors.grey)),
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        _hideBar(),
         const SizedBox(height: 18),
         Row(
           children: [
