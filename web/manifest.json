@@ -1,11 +1,11 @@
 {
-    "name": "akmel_alaya",
-    "short_name": "akmel_alaya",
+    "name": "أكمل الآية",
+    "short_name": "أكمل الآية",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8F5EC",
+    "theme_color": "#124C3A",
+    "description": "حفظ ومراجعة القرآن الكريم بصوت الشيخ أحمد بن علي العجمي",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
@@ -31,5 +31,7 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "ar",
+    "dir": "rtl"
 }
