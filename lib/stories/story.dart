@@ -110,7 +110,76 @@ const Story abuAlFeel = Story(
   ],
 );
 
-const List<Story> allStories = [abuAlFeel];
+const String _ydir = 'assets/stories/yunus';
+
+const Story yunus = Story(
+  id: 'yunus',
+  title: 'يونس عليه السلام',
+  subtitle: 'حكاية من سورتي الصافات والأنبياء',
+  cover: '$_ydir/page5.jpg',
+  pages: [
+    StoryPage(
+      text: 'في مدينة اسمها نينوى، بعت ربنا نبي اسمه يونس عشان ينصح الناس ويعبدوا ربنا لوحدهم.',
+      image: '$_ydir/page1.jpg',
+      narration: '$_ydir/page1.mp3',
+    ),
+    StoryPage(
+      text: 'الناس ما سمعوش كلامه وسخروا منه. يونس زعل جدًا وساب المدينة من غير ما يستأذن ربنا.',
+      image: '$_ydir/page2.jpg',
+      narration: '$_ydir/page2.mp3',
+      verseText: 'وَإِنَّ يُونُسَ لَمِنَ ٱلْمُرْسَلِينَ',
+      verseSurah: 37,
+      verseAyahs: [139],
+    ),
+    StoryPage(
+      text: 'ركب مركب في البحر، وفجأة البحر هاج والموج بقى عالي جدًا.',
+      image: '$_ydir/page3.jpg',
+      narration: '$_ydir/page3.mp3',
+    ),
+    StoryPage(
+      text: 'الخوف دخل في قلوب الناس، فقرروا يقسموا عشان يعرفوا مين اللي هيتلقي في البحر.',
+      image: '$_ydir/page4.jpg',
+      narration: '$_ydir/page4.mp3',
+      verseText: 'فَسَاهَمَ فَكَانَ مِنَ ٱلْمُدْحَضِينَ',
+      verseSurah: 37,
+      verseAyahs: [141],
+    ),
+    StoryPage(
+      text: 'طلع اسم يونس. رموه في البحر، وجاله حوت كبير وبلعه.',
+      image: '$_ydir/page5.jpg',
+      narration: '$_ydir/page5.mp3',
+      verseText: 'فَٱلْتَقَمَهُ ٱلْحُوتُ وَهُوَ مُلِيمٌۭ',
+      verseSurah: 37,
+      verseAyahs: [142],
+    ),
+    StoryPage(
+      text: 'في بطن الحوت، في الضلمة، يونس ما يئسش. نادى ربنا ودعاه، واعترف إنه كان غلطان.',
+      image: '$_ydir/page6.jpg',
+      narration: '$_ydir/page6.mp3',
+      verseText: 'وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَٰضِبًۭا فَظَنَّ أَن لَّن نَّقْدِرَ عَلَيْهِ فَنَادَىٰ فِى ٱلظُّلُمَٰتِ أَن لَّآ إِلَٰهَ إِلَّآ أَنتَ سُبْحَٰنَكَ إِنِّى كُنتُ مِنَ ٱلظَّٰلِمِينَ',
+      verseSurah: 21,
+      verseAyahs: [87],
+    ),
+    StoryPage(
+      text: 'ربنا سمع دعاءه ونجاه من الغم.',
+      image: '$_ydir/page7.jpg',
+      narration: '$_ydir/page7.mp3',
+      verseText: 'فَٱسْتَجَبْنَا لَهُۥ وَنَجَّيْنَٰهُ مِنَ ٱلْغَمِّ ۚ وَكَذَٰلِكَ نُۨجِى ٱلْمُؤْمِنِينَ',
+      verseSurah: 21,
+      verseAyahs: [88],
+    ),
+    StoryPage(
+      text: 'الحوت رماه على الشط، وربنا أنبت عليه شجرة يقطين تظلله. ورجع يونس لقومه، فآمنوا بربنا.',
+      image: '$_ydir/page8.jpg',
+      narration: '$_ydir/page8.mp3',
+      verseText: 'وَأَنۢبَتْنَا عَلَيْهِ شَجَرَةًۭ مِّن يَقْطِينٍۢ',
+      verseSurah: 37,
+      verseAyahs: [146],
+    ),
+  ],
+);
+
+const List<Story> allStories = [abuAlFeel, yunus];
 
 /// Arabic names for the surahs the stories quote.
 const Map<int, String> kSurahNames = {
