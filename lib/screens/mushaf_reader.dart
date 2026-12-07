@@ -431,6 +431,9 @@ class _ScrollablePageState extends State<_ScrollablePage> {
   @override
   void initState() {
     super.initState();
+    // Start out believing there is more below, and let the first layout and
+    // every scroll say otherwise: a page that can scroll always shows the hint.
+    _more = true;
     _controller.addListener(_update);
     WidgetsBinding.instance.addPostFrameCallback((_) => _update());
   }
@@ -443,6 +446,7 @@ class _ScrollablePageState extends State<_ScrollablePage> {
 
   void _update() {
     if (!_controller.hasClients) return;
+    if (!_controller.position.hasContentDimensions) return;
     final more = _controller.offset <
         _controller.position.maxScrollExtent - 4;
     if (more != _more && mounted) setState(() => _more = more);

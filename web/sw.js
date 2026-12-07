@@ -40,13 +40,26 @@ self.addEventListener('fetch', (event) => {
 
   // Pages: the network first, so a new deploy is never hidden behind an old
   // cache, and the saved page when there is no network at all.
-  if (request.mode === 'navigate') {
+  const url = new URL(request.url);
+  const shell = url.origin === self.location.origin &&
+      /\.(html|js|json)$/.test(url.pathname) &&
+      !url.pathname.includes('/assets/') &&
+      !url.pathname.includes('/canvaskit/');
+
+  if (request.mode === 'navigate' || shell) {
     event.respondWith((async () => {
       try {
-        return await fetch(request);
+        const fresh = await fetch(request);
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(CACHE);
+          cache.put(request, fresh.clone()).catch(() => {});
+        }
+        return fresh;
       } catch (e) {
         const cache = await caches.open(CACHE);
-        const saved = (await cache.match('index.html')) || (await cache.match('./'));
+        const saved = (await cache.match(request)) ||
+            (await cache.match('index.html')) ||
+            (await cache.match('./'));
         return saved || Response.error();
       }
     })());
@@ -57,7 +70,9 @@ self.addEventListener('fetch', (event) => {
   // mushaf readable offline. Anything not saved yet is fetched and kept.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const saved = await cache.match(request, { ignoreSearch: true });
+    // Exact URL, never ignoring the version stamp: an old file must never be
+    // handed to a page that is asking for the new one.
+    const saved = await cache.match(request);
     if (saved) return saved;
     try {
       const response = await fetch(request);
