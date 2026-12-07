@@ -7,6 +7,7 @@ import 'package:akmel_alaya/quran_api.dart';
 import 'package:akmel_alaya/screens/home_screen.dart';
 import 'package:akmel_alaya/screens/memorize_screen.dart';
 import 'package:akmel_alaya/screens/quiz_screen.dart';
+import 'package:akmel_alaya/screens/stories_screen.dart';
 
 class FakePlayer implements AyahPlayer {
   final List<String> played = <String>[];
@@ -15,8 +16,13 @@ class FakePlayer implements AyahPlayer {
   /// Simulates the recitation of the current ayah finishing.
   void finish() => _onComplete?.call();
 
+  final List<String> assets = <String>[];
+
   @override
   Future<void> playUrl(String url) async => played.add(url);
+
+  @override
+  Future<void> playAsset(String assetKey) async => assets.add(assetKey);
 
   @override
   Future<void> pause() async {}
@@ -169,5 +175,66 @@ void main() {
     expect(player.played, isNotEmpty);
     expect(player.played.first,
         startsWith('https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/112'));
+  });
+
+  testWidgets('story reader pages through and recites the verse with the reciter',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final player = FakePlayer();
+    await tester.pumpWidget(wrap(StoriesScreen(audio: player)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('أصحاب الفيل'), findsOneWidget);
+    await tester.tap(find.text('أصحاب الفيل'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.textContaining('في بلاد اليمن'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('التالي'));
+    await tester.pump();
+    await tester.tap(find.text('التالي'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('الآية'), findsOneWidget);
+    expect(find.textContaining('أَصْحَابِ الْفِيلِ'), findsWidgets);
+
+    await tester.ensureVisible(find.text('استمعي للآية'));
+    await tester.pump();
+    await tester.tap(find.text('استمعي للآية'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(player.played.last,
+        'https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/105001.mp3');
+    expect(player.assets, isEmpty);
+  });
+
+  testWidgets('story narration plays the bundled page audio', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final player = FakePlayer();
+    await tester.pumpWidget(wrap(StoriesScreen(audio: player)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.text('أصحاب الفيل'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await tester.ensureVisible(find.text('اسمعي الحكاية'));
+    await tester.pump();
+    await tester.tap(find.text('اسمعي الحكاية'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(player.assets.single, 'assets/stories/fil/page1.mp3');
   });
 }

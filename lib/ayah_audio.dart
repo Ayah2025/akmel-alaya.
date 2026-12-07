@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// What the screens need from an audio player. Lets tests run without plugins.
 abstract class AyahPlayer {
   /// Plays [url]. Throws if the file cannot be loaded or played.
   Future<void> playUrl(String url);
+
+  /// Plays a bundled asset, given its asset key (assets/stories/...).
+  Future<void> playAsset(String assetKey);
 
   Future<void> pause();
 
@@ -40,6 +44,21 @@ class AyahAudio implements AyahPlayer {
   Future<void> playUrl(String url) async {
     await _player.stop();
     await _player.play(UrlSource(url));
+  }
+
+  @override
+  Future<void> playAsset(String assetKey) async {
+    final Source source;
+    if (kIsWeb) {
+      // Flutter web serves asset keys under assets/<key>.
+      source = UrlSource(Uri.base.resolve('assets/$assetKey').toString());
+    } else {
+      source = AssetSource(
+        assetKey.startsWith('assets/') ? assetKey.substring(7) : assetKey,
+      );
+    }
+    await _player.stop();
+    await _player.play(source);
   }
 
   @override

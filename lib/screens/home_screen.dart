@@ -6,6 +6,7 @@ import '../quran_api.dart';
 import '../theme.dart';
 import 'memorize_screen.dart';
 import 'quiz_screen.dart';
+import 'stories_screen.dart';
 
 /// Loads the surah index once, then lets Aya pick a mode.
 class HomeScreen extends StatefulWidget {
@@ -149,6 +150,13 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: () => _open(
             QuizScreen(surahs: surahs, api: widget.api, audio: widget.audio),
           ),
+        ),
+        const SizedBox(height: 14),
+        _ModeCard(
+          icon: Icons.auto_stories,
+          title: 'قصص الأنبياء والصحابة',
+          subtitle: 'حكايات بصوت وصور للأطفال',
+          onTap: () => _open(StoriesScreen(audio: widget.audio)),
         ),
         const SizedBox(height: 24),
         const Text(
