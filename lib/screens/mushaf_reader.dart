@@ -336,18 +336,14 @@ class _MushafPage extends StatelessWidget {
                       ],
                     );
                     if (!scrolls) return ClipRect(child: column);
-                    // When even وسط is too big for the page it scrolls, and the
-                    // window it scrolls in is a whole number of lines tall, so
-                    // the bottom edge always falls between two lines and never
-                    // slices one.
-                    final line = size * 1.9;
-                    final visible = (height / line).floor() * line;
                     return ClipRect(
-                      child: Center(
-                        child: SizedBox(
-                          height: visible,
-                          child: SingleChildScrollView(child: column),
-                        ),
+                      child: _ScrollablePage(
+                        column: column,
+                        availableHeight: height,
+                        lineHeight: size * 1.9,
+                        hintColor: night
+                            ? const Color(0xFF9FB5A8)
+                            : const Color(0xFF7A6A45),
                       ),
                     );
                   },
@@ -404,6 +400,85 @@ class _MushafPage extends StatelessWidget {
           Expanded(child: Container(height: 1, color: line)),
         ],
       ),
+    );
+  }
+}
+
+/// A page that carries more text than fits. It scrolls in a window that is a
+/// whole number of lines tall, so a line is never sliced at the edge, and it
+/// shows a small down arrow while there is still text below.
+class _ScrollablePage extends StatefulWidget {
+  final Widget column;
+  final double availableHeight;
+  final double lineHeight;
+  final Color hintColor;
+
+  const _ScrollablePage({
+    required this.column,
+    required this.availableHeight,
+    required this.lineHeight,
+    required this.hintColor,
+  });
+
+  @override
+  State<_ScrollablePage> createState() => _ScrollablePageState();
+}
+
+class _ScrollablePageState extends State<_ScrollablePage> {
+  final ScrollController _controller = ScrollController();
+  bool _more = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_update);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _update() {
+    if (!_controller.hasClients) return;
+    final more = _controller.offset <
+        _controller.position.maxScrollExtent - 4;
+    if (more != _more && mounted) setState(() => _more = more);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible =
+        (widget.availableHeight / widget.lineHeight).floor() * widget.lineHeight;
+    return Stack(
+      children: [
+        Center(
+          child: SizedBox(
+            height: visible,
+            child: SingleChildScrollView(
+              controller: _controller,
+              child: widget.column,
+            ),
+          ),
+        ),
+        if (_more)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 22,
+                  color: widget.hintColor,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
