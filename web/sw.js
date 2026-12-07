@@ -10,6 +10,11 @@ const VERSION = '__SW_VERSION__';
 const CACHE = 'akmel-' + VERSION;
 const PRECACHE = __PRECACHE__;
 
+// A deploy replaces every file on the host at once, so a page opened in the
+// middle of one can end up with the old shell and the new files, which draws
+// nothing at all. The new worker only takes over once the host is serving the
+// build it was made for; until then the worker already installed keeps running
+// and the phone stays on the last complete build.
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -20,6 +25,15 @@ self.addEventListener('install', (event) => {
         // One missing file must not stop the rest of the app being saved.
       }
     }));
+
+    const saved = await cache.match('index.html');
+    const html = saved ? await saved.text() : '';
+    if (!html.includes('v=' + VERSION)) {
+      // The host is still handing out the previous build. Leave the installed
+      // worker in charge and let the browser try this one again later.
+      await caches.delete(CACHE);
+      throw new Error('build ' + VERSION + ' is not published yet');
+    }
     await self.skipWaiting();
   })());
 });
@@ -49,7 +63,9 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate' || shell) {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(request);
+        // Never let the browser's own copy answer this: after a deploy it
+        // would hand back the page from the build before.
+        const fresh = await fetch(request, { cache: 'no-store' });
         if (fresh && fresh.ok) {
           const cache = await caches.open(CACHE);
           cache.put(request, fresh.clone()).catch(() => {});
