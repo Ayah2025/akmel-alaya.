@@ -152,7 +152,7 @@ class _MushafScreenState extends State<MushafScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'كملي من هنا',
+                              'كمل',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 18,
