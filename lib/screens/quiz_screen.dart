@@ -1,0 +1,495 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../ayah_audio.dart';
+import '../models.dart';
+import '../quran_api.dart';
+import '../theme.dart';
+
+class QuizQuestion {
+  final Ayah prompt;
+  final Ayah answer;
+  final List<Ayah> options;
+
+  const QuizQuestion({
+    required this.prompt,
+    required this.answer,
+    required this.options,
+  });
+}
+
+/// The original mode: hear a verse, pick the verse that follows it.
+class QuizScreen extends StatefulWidget {
+  final List<Surah> surahs;
+  final QuranApi api;
+  final AyahPlayer audio;
+
+  const QuizScreen({
+    super.key,
+    required this.surahs,
+    required this.api,
+    required this.audio,
+  });
+
+  @override
+  State<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  int selectedSurah = 112;
+  int questionCount = 5;
+
+  List<QuizQuestion> quiz = const [];
+  int index = 0;
+  int score = 0;
+  int? selectedOption;
+
+  bool loading = false;
+  bool checked = false;
+  bool finished = false;
+  bool started = false;
+
+  String? error;
+  String audioStatus = '';
+  int playbackId = 0;
+
+  Surah get currentSurah => widget.surahs.firstWhere(
+        (s) => s.number == selectedSurah,
+        orElse: () => widget.surahs.first,
+      );
+
+  Future<void> startQuiz() async {
+    setState(() {
+      loading = true;
+      error = null;
+      finished = false;
+    });
+
+    try {
+      final ayat = await widget.api.fetchAyahs(selectedSurah);
+      if (ayat.length < 3) {
+        throw Exception('short surah');
+      }
+
+      final random = Random();
+      final positions = List<int>.generate(ayat.length - 1, (i) => i)
+        ..shuffle(random);
+      final chosen = positions.take(min(questionCount, positions.length)).toList();
+
+      final generated = <QuizQuestion>[];
+      for (final pos in chosen) {
+        final correct = ayat[pos + 1];
+        final distractors = ayat
+            .where((a) => a.numberInSurah != correct.numberInSurah)
+            .toList()
+          ..shuffle(random);
+
+        final options = <Ayah>[correct, ...distractors.take(2)]..shuffle(random);
+        generated.add(
+          QuizQuestion(prompt: ayat[pos], answer: correct, options: options),
+        );
+      }
+
+      if (!mounted) return;
+      setState(() {
+        quiz = generated;
+        index = 0;
+        score = 0;
+        selectedOption = null;
+        checked = false;
+        started = true;
+        loading = false;
+        audioStatus = 'اضغطي للاستماع إلى الآية';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        error = 'تعذر تحميل آيات السورة. تحققي من الاتصال ثم أعيدي المحاولة.';
+      });
+    }
+  }
+
+  Future<void> playAyah(int ayahNumber) async {
+    final id = ++playbackId;
+    final url = alAjmi.urlFor(selectedSurah, ayahNumber);
+    setState(() => audioStatus = 'جاري تشغيل التلاوة...');
+
+    widget.audio.onComplete(() {
+      if (!mounted || id != playbackId) return;
+      setState(() => audioStatus = 'انتهت التلاوة');
+    });
+
+    try {
+      await widget.audio.playUrl(url);
+    } catch (_) {
+      if (!mounted || id != playbackId) return;
+      setState(() => audioStatus = 'تعذر تشغيل التلاوة. تحققي من الاتصال.');
+    }
+  }
+
+  void confirmAnswer() {
+    if (selectedOption == null || checked) return;
+    final question = quiz[index];
+    final chosen = question.options[selectedOption!];
+
+    setState(() {
+      checked = true;
+      if (chosen.numberInSurah == question.answer.numberInSurah) {
+        score++;
+      }
+    });
+
+    playAyah(question.answer.numberInSurah);
+  }
+
+  void nextQuestion() {
+    widget.audio.stop();
+    setState(() {
+      if (index == quiz.length - 1) {
+        finished = true;
+      } else {
+        index++;
+        selectedOption = null;
+        checked = false;
+        audioStatus = 'اضغطي للاستماع إلى الآية';
+      }
+    });
+  }
+
+  void restart() {
+    widget.audio.stop();
+    startQuiz();
+  }
+
+  @override
+  void dispose() {
+    widget.audio.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('اختبار الحفظ')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: loading
+              ? const Padding(
+                  padding: EdgeInsets.all(45),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : error != null
+                  ? _errorView()
+                  : !started
+                      ? _setupView()
+                      : finished
+                          ? _resultView()
+                          : _quizView(),
+        ),
+      ),
+    );
+  }
+
+  Widget _errorView() {
+    return Column(
+      children: [
+        const SizedBox(height: 30),
+        const Icon(Icons.wifi_off, color: Colors.red, size: 42),
+        const SizedBox(height: 14),
+        Text(error!, textAlign: TextAlign.center),
+        const SizedBox(height: 18),
+        _button('إعادة المحاولة', startQuiz),
+      ],
+    );
+  }
+
+  Widget _button(String text, VoidCallback? onPressed) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: kGreen,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.all(17),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 17),
+        ),
+      ),
+    );
+  }
+
+  Widget _panel(Widget child) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: kLine),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _setupView() {
+    final maxCount = currentSurah.ayahCount;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'اختاري السورة',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: kGreen,
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: selectedSurah,
+                isExpanded: true,
+                decoration: const InputDecoration(border: OutlineInputBorder()),
+                items: widget.surahs.map((s) {
+                  return DropdownMenuItem<int>(
+                    value: s.number,
+                    child: Text(
+                      '${s.number} - ${s.name}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => selectedSurah = value);
+                },
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'عدد الأسئلة',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                children: kQuestionCounts.map((n) {
+                  return ChoiceChip(
+                    label: Text('$n'),
+                    selected: questionCount == n,
+                    onSelected: (_) => setState(() => questionCount = n),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                maxCount < questionCount
+                    ? 'سورة ${currentSurah.name} فيها $maxCount آيات، فالاختبار سيكون $maxCount أسئلة.'
+                    : 'السور القصيرة قد تحتوي على أسئلة أقل من العدد المختار.',
+                style: const TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: 22),
+              _button('ابدئي الاختبار', startQuiz),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _quizView() {
+    final question = quiz[index];
+    final correct = question.options.isNotEmpty &&
+        selectedOption != null &&
+        question.options[selectedOption!].numberInSurah ==
+            question.answer.numberInSurah;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'السؤال ${index + 1} من ${quiz.length}',
+          style: const TextStyle(
+            fontSize: 18,
+            color: kGreen,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 10),
+        LinearProgressIndicator(
+          value: (index + 1) / quiz.length,
+          minHeight: 8,
+          color: kGreen,
+        ),
+        const SizedBox(height: 20),
+        _panel(
+          Column(
+            children: [
+              const Icon(Icons.menu_book, size: 40, color: kGold),
+              const SizedBox(height: 10),
+              Text(
+                currentSurah.name,
+                style: const TextStyle(fontSize: 19, color: kGreen),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'الآية ${question.prompt.numberInSurah}',
+                style: const TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                question.prompt.text,
+                textAlign: TextAlign.center,
+                style: kAyahText,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '﴿ ........ ﴾',
+                style: TextStyle(fontSize: 27, color: kGold),
+              ),
+              const SizedBox(height: 16),
+              _button('🔊 استمعي إلى القارئ', () => playAyah(question.prompt.numberInSurah)),
+              const SizedBox(height: 10),
+              Text(audioStatus, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'ما الآية التالية؟',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        ...List<Widget>.generate(question.options.length, (i) {
+          final option = question.options[i];
+          final isSelected = selectedOption == i;
+          final isCorrect = option.numberInSurah == question.answer.numberInSurah;
+
+          Color bg = Colors.white;
+          Color border = Colors.black12;
+
+          if (checked && isCorrect) {
+            bg = Colors.green.shade100;
+            border = Colors.green;
+          } else if (checked && isSelected) {
+            bg = Colors.red.shade100;
+            border = Colors.red;
+          } else if (isSelected) {
+            bg = const Color(0xFFE3EFE7);
+            border = kGreen;
+          }
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: InkWell(
+              onTap: checked ? null : () => setState(() => selectedOption = i),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: border, width: 1.5),
+                ),
+                child: Text(option.text, style: kAyahTextSmall),
+              ),
+            ),
+          );
+        }),
+        if (checked)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: _panel(
+              Column(
+                children: [
+                  Icon(
+                    correct ? Icons.check_circle : Icons.cancel,
+                    size: 40,
+                    color: correct ? Colors.green : Colors.red,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    correct ? 'أحسنتِ! إجابة صحيحة' : 'إجابة غير صحيحة',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'الإجابة الصحيحة:\n${question.answer.text}',
+                    textAlign: TextAlign.center,
+                    style: kAyahTextSmall,
+                  ),
+                  const SizedBox(height: 14),
+                  _button(
+                    '🔊 استمعي إلى التكملة',
+                    () => playAyah(question.answer.numberInSurah),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 20),
+        _button(
+          checked
+              ? (index == quiz.length - 1 ? 'عرض النتيجة' : 'السؤال التالي')
+              : 'تأكيد الإجابة وسماع التكملة',
+          checked
+              ? nextQuestion
+              : (selectedOption == null ? null : confirmAnswer),
+        ),
+      ],
+    );
+  }
+
+  Widget _resultView() {
+    final percent = quiz.isEmpty ? 0 : (score / quiz.length * 100).round();
+    return _panel(
+      Column(
+        children: [
+          const Icon(Icons.emoji_events, color: kGold, size: 72),
+          const SizedBox(height: 14),
+          const Text(
+            'اكتمل الاختبار!',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            '$percent%',
+            style: const TextStyle(
+              fontSize: 46,
+              color: kGreen,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$score إجابات صحيحة من ${quiz.length}',
+            style: const TextStyle(fontSize: 19),
+          ),
+          const SizedBox(height: 22),
+          _button('إعادة الاختبار', restart),
+          const SizedBox(height: 10),
+          _button(
+            'اختيار سورة أخرى',
+            () => setState(() {
+              started = false;
+              finished = false;
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+}

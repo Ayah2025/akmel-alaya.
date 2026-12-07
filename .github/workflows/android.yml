@@ -1,0 +1,55 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Rename artifact
+        run: cp build/app/outputs/flutter-apk/app-release.apk akmel-alaya-1.1.0.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: akmel-alaya-apk
+          path: akmel-alaya-1.1.0.apk
+          if-no-files-found: error
+
+      - name: Publish APK on a release so it can be installed from a phone
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: أكمل الآية - أحدث نسخة
+          body: |
+            نسخة تجريبية من تطبيق أكمل الآية (أندرويد).
+            حمّلي ملف APK من الأسفل وثبتيه على الهاتف.
+          files: akmel-alaya-1.1.0.apk
+          prerelease: true
+          allowUpdates: true
+          make_latest: false
