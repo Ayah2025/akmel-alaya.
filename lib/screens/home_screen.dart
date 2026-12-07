@@ -11,6 +11,7 @@ import 'adhkar_screen.dart';
 import 'memorize_screen.dart';
 import 'mushaf_screen.dart';
 import 'quiz_screen.dart';
+import 'recorder_screen.dart';
 import 'stories_screen.dart';
 
 /// Loads the surah index once, then lets Aya pick a mode.
@@ -254,6 +255,13 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'أذكار وأدعية',
           subtitle: 'أذكار الصبح والمساء والنوم والأكل، قصيرة وسهلة',
           onTap: () => _open(const AdhkarScreen()),
+        ),
+        const SizedBox(height: 14),
+        _ModeCard(
+          icon: Icons.mic,
+          title: 'سجّلي صوتك',
+          subtitle: 'سجّلي قراءتك، اسمعيها، واحفظيها أو نزّليها',
+          onTap: () => _open(const RecorderScreen()),
         ),
         const SizedBox(height: 24),
         const Text(

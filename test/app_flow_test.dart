@@ -10,6 +10,8 @@ import 'package:akmel_alaya/screens/home_screen.dart';
 import 'package:akmel_alaya/screens/memorize_screen.dart';
 import 'package:akmel_alaya/screens/quiz_screen.dart';
 import 'package:akmel_alaya/screens/stories_screen.dart';
+import 'package:akmel_alaya/screens/story_screen.dart';
+import 'package:akmel_alaya/stories/story.dart';
 
 class FakePlayer implements AyahPlayer {
   final List<String> played = <String>[];
@@ -316,6 +318,44 @@ void main() {
     expect(player.played.last,
         'https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/105001.mp3');
     expect(player.assets, isEmpty);
+  });
+
+  testWidgets('the story screen fits a small phone without overflowing',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(wrap(StoryScreen(
+      story: allStories.first,
+      audio: FakePlayer(),
+      rewards: Rewards(),
+    )));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    expect(find.text('التالي'), findsOneWidget);
+    expect(find.text('انتقال تلقائي'), findsOneWidget);
+  });
+
+  testWidgets('recorder screen opens from home and says recording is available',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(wrap(HomeScreen(
+      api: FakeApi(),
+      audio: FakePlayer(),
+      prefs: MushafPrefs(),
+      rewards: Rewards(),
+    )));
+    await tester.pump();
+    await tester.pump();
+    await tester.ensureVisible(find.text('سجّلي صوتك'));
+    await tester.pump();
+    await tester.tap(find.text('سجّلي صوتك'));
+    await tester.pumpAndSettle();
+    expect(find.text('سجّلي صوتك'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('story narration plays the bundled page audio', (tester) async {

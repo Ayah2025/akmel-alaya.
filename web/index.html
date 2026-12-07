@@ -73,6 +73,47 @@
       splash.classList.add('hide');
       setTimeout(function () { splash.remove(); }, 400);
     });
+
+    // A phone that keeps the app's saved copy from an older deploy can sit on
+    // this screen forever with nothing to press. Throw the saved copy away and
+    // load the app fresh.
+    function freshStart() {
+      var done = function () { location.replace(location.pathname); };
+      if (!('serviceWorker' in navigator) || !window.caches) { done(); return; }
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (r) { return r.unregister(); }));
+      }).then(function () {
+        return caches.keys();
+      }).then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }).then(done).catch(done);
+    }
+
+    // ?fresh=1 in the address is the same thing without pressing anything.
+    if (/[?&]fresh=1/.test(location.search)) freshStart();
+
+    // If the app has not drawn anything after a while, say so and give her a
+    // button instead of leaving her on a dead screen.
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var splash = document.getElementById('splash');
+        if (!splash || document.getElementById('splash-slow')) return;
+        var box = document.createElement('div');
+        box.id = 'splash-slow';
+        box.style.cssText = 'margin-top:26px;text-align:center;padding:0 28px;';
+        var text = document.createElement('p');
+        text.textContent = 'التحميل واخد وقت أطول من المعتاد. لو الشاشة وقفت كده، اضغطي الزرار.';
+        text.style.cssText = 'color:#F3E6C8;font-size:15px;line-height:1.9;margin:0 0 14px;';
+        var button = document.createElement('button');
+        button.textContent = 'إعادة المحاولة';
+        button.style.cssText = 'background:#D5AE69;color:#124C3A;border:0;border-radius:14px;' +
+          'padding:12px 26px;font-size:17px;font-weight:700;font-family:inherit;';
+        button.onclick = freshStart;
+        box.appendChild(text);
+        box.appendChild(button);
+        splash.appendChild(box);
+      }, 15000);
+    });
   </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
