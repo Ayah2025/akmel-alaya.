@@ -38,7 +38,9 @@ class QuizScreen extends StatefulWidget {
 
 class _QuizScreenState extends State<QuizScreen> {
   int selectedSurah = 112;
-  int questionCount = 5;
+
+  /// اختبار الحفظ دايمًا 10 أسئلة.
+  static const int questionCount = 10;
 
   List<QuizQuestion> quiz = const [];
   int index = 0;
@@ -54,6 +56,20 @@ class _QuizScreenState extends State<QuizScreen> {
   String audioStatus = '';
   int playbackId = 0;
 
+  /// صياغة عدد الأسئلة بالعربي من غير ما تبقى غلط في المفرد والتثنية.
+  static String questionWord(int n) {
+    if (n == 1) return 'سؤال واحد';
+    if (n == 2) return 'سؤالين';
+    return '$n أسئلة';
+  }
+
+  /// عدد الأسئلة اللي السورة تقدر تديها فعلًا: كل سؤال محتاج آية بعدها.
+  static int possibleQuestions(Surah surah) {
+    final available = surah.ayahCount - 1;
+    if (available < 1) return 1;
+    return available < questionCount ? available : questionCount;
+  }
+
   Surah get currentSurah => widget.surahs.firstWhere(
         (s) => s.number == selectedSurah,
         orElse: () => widget.surahs.first,
@@ -68,7 +84,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
     try {
       final ayat = await widget.api.fetchAyahs(selectedSurah);
-      if (ayat.length < 3) {
+      if (ayat.length < 2) {
         throw Exception('short surah');
       }
 
@@ -276,27 +292,43 @@ class _QuizScreenState extends State<QuizScreen> {
                 },
               ),
               const SizedBox(height: 24),
-              const Text(
-                'عدد الأسئلة',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                children: kQuestionCounts.map((n) {
-                  return ChoiceChip(
-                    label: Text('$n'),
-                    selected: questionCount == n,
-                    onSelected: (_) => setState(() => questionCount = n),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                maxCount < questionCount
-                    ? 'سورة ${currentSurah.name} فيها $maxCount آيات، فالاختبار سيكون $maxCount أسئلة.'
-                    : 'السور القصيرة قد تحتوي على أسئلة أقل من العدد المختار.',
-                style: const TextStyle(color: Colors.grey),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3EFE4),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: kGold),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'الاختبار ${questionWord(possibleQuestions(currentSurah))}، '
+                      'ودرجتك من ${possibleQuestions(currentSurah)}.',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: kGreen,
+                      ),
+                    ),
+                    if (possibleQuestions(currentSurah) < questionCount) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'سورة ${currentSurah.name} فيها $maxCount آيات، '
+                        'فمش ممكن نجيب 10 أسئلة منها. الاختبار هيكون '
+                        '${questionWord(possibleQuestions(currentSurah))}، '
+                        'والدرجة من ${possibleQuestions(currentSurah)}.',
+                        style: const TextStyle(color: Colors.grey, height: 1.7),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'كل سؤال: تسمعي آية، وتختاري الآية اللي بعدها.',
+                        style: TextStyle(color: Colors.grey, height: 1.7),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 22),
               _button('ابدئي الاختبار', startQuiz),
@@ -454,7 +486,6 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Widget _resultView() {
-    final percent = quiz.isEmpty ? 0 : (score / quiz.length * 100).round();
     return _panel(
       Column(
         children: [
@@ -466,7 +497,7 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
           const SizedBox(height: 18),
           Text(
-            '$percent%',
+            '$score من ${quiz.length}',
             style: const TextStyle(
               fontSize: 46,
               color: kGreen,
@@ -475,9 +506,19 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '$score إجابات صحيحة من ${quiz.length}',
+            'إجابات صحيحة',
             style: const TextStyle(fontSize: 19),
           ),
+          if (quiz.length < questionCount) ...[
+            const SizedBox(height: 14),
+            Text(
+              'سورة ${currentSurah.name} فيها ${currentSurah.ayahCount} آيات، '
+              'فالاختبار كان ${questionWord(quiz.length)} بس، '
+              'والدرجة من ${quiz.length}.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.grey, height: 1.7),
+            ),
+          ],
           const SizedBox(height: 22),
           _button('إعادة الاختبار', restart),
           const SizedBox(height: 10),

@@ -40,6 +40,23 @@ class FakePlayer implements AyahPlayer {
   Future<void> dispose() async {}
 }
 
+class FakeTwoAyahApi extends QuranApi {
+  @override
+  Future<List<Surah>> fetchSurahs() async => const [
+        Surah(number: 112, name: 'سورة الكوثر', ayahCount: 2),
+      ];
+
+  @override
+  Future<List<Ayah>> fetchAyahs(int surahNumber) async => [
+        for (var i = 1; i <= 2; i++)
+          Ayah(
+            numberInSurah: i,
+            globalNumber: 6226 + i,
+            text: 'نص آية الكوثر $i',
+          ),
+      ];
+}
+
 class FakeApi extends QuranApi {
   @override
   Future<List<Surah>> fetchSurahs() async => const [
@@ -175,6 +192,61 @@ void main() {
     expect(player.played, isNotEmpty);
     expect(player.played.first,
         startsWith('https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/112'));
+  });
+
+
+  testWidgets('quiz is a fixed 10 questions and scores out of what it can ask',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // A surah that can give the full ten.
+    await tester.pumpWidget(wrap(QuizScreen(
+      key: const ValueKey('ten'),
+      surahs: const [Surah(number: 112, name: 'سورة الإخلاص', ayahCount: 12)],
+      api: FakeApi(),
+      audio: FakePlayer(),
+    )));
+    await tester.pump();
+    expect(find.text('الاختبار 10 أسئلة، ودرجتك من 10.'), findsOneWidget);
+
+    // A two-ayah surah cannot: it says so plainly and scores out of one.
+    final player = FakePlayer();
+    await tester.pumpWidget(wrap(QuizScreen(
+      key: const ValueKey('one'),
+      surahs: const [Surah(number: 112, name: 'سورة الكوثر', ayahCount: 2)],
+      api: FakeTwoAyahApi(),
+      audio: player,
+    )));
+    await tester.pump();
+    expect(find.text('الاختبار سؤال واحد، ودرجتك من 1.'), findsOneWidget);
+    expect(find.textContaining('فمش ممكن نجيب 10 أسئلة'), findsOneWidget);
+
+    await tester.tap(find.text('ابدئي الاختبار'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('السؤال 1 من 1'), findsOneWidget);
+
+    final option = find.text('نص آية الكوثر 2');
+    await tester.ensureVisible(option);
+    await tester.pump();
+    await tester.tap(option);
+    await tester.pump();
+    final confirm = find.text('تأكيد الإجابة وسماع التكملة');
+    await tester.ensureVisible(confirm);
+    await tester.pump();
+    await tester.tap(confirm);
+    await tester.pump();
+    await tester.pump();
+    final result = find.text('عرض النتيجة');
+    await tester.ensureVisible(result);
+    await tester.pump();
+    await tester.tap(result);
+    await tester.pump();
+
+    expect(find.textContaining(RegExp(r'^\d+ من 1$')), findsOneWidget);
+    expect(find.textContaining('فالاختبار كان سؤال واحد بس'), findsOneWidget);
   });
 
   testWidgets('story reader pages through and recites the verse with the reciter',
