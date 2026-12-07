@@ -135,6 +135,14 @@ class _MushafReaderState extends State<MushafReader> {
   }
 }
 
+class _PageBlock {
+  final List<InlineSpan>? spans;
+  final int? surah;
+
+  const _PageBlock.ayahs(this.spans) : surah = null;
+  const _PageBlock.surahHead(this.surah) : spans = null;
+}
+
 class _MushafPage extends StatelessWidget {
   final MushafData data;
   final int pageNumber;
@@ -158,27 +166,20 @@ class _MushafPage extends StatelessWidget {
 
   static const String _basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
-  List<Widget> _blocks(BuildContext context) {
+  /// The smallest size a page is ever drawn at, whatever she picked: a page
+  /// never shrinks below وسط. If it still does not fit, it scrolls.
+  static const double _minSize = 28;
+
+  /// The page as an ordered list of blocks: a run of ayahs, or a surah head.
+  List<_PageBlock> _blocks() {
     final ayahs = data.page(pageNumber);
-    final blocks = <Widget>[];
+    final blocks = <_PageBlock>[];
     final spans = <InlineSpan>[];
     int? openSurah;
 
     void flush() {
       if (spans.isEmpty) return;
-      blocks.add(RichText(
-        textAlign: TextAlign.justify,
-        textDirection: TextDirection.rtl,
-        text: TextSpan(
-          style: TextStyle(
-            fontFamily: 'AmiriQuran',
-            fontSize: fontSize,
-            height: 1.9,
-            color: foreground,
-          ),
-          children: List<InlineSpan>.from(spans),
-        ),
-      ));
+      blocks.add(_PageBlock.ayahs(List<InlineSpan>.from(spans)));
       spans.clear();
     }
 
@@ -186,7 +187,7 @@ class _MushafPage extends StatelessWidget {
       if (ayah.ayah == 1) {
         flush();
         if (openSurah != ayah.surah || blocks.isEmpty) {
-          blocks.add(_surahHeader(context, ayah.surah));
+          blocks.add(_PageBlock.surahHead(ayah.surah));
         }
         openSurah = ayah.surah;
       }
@@ -204,7 +205,68 @@ class _MushafPage extends StatelessWidget {
     return blocks;
   }
 
-  Widget _surahHeader(BuildContext context, int surahNumber) {
+  TextStyle _textStyle(double size) => TextStyle(
+        fontFamily: 'AmiriQuran',
+        fontSize: size,
+        height: 1.9,
+        color: foreground,
+      );
+
+  /// How tall the page is at a given size, measured before it is drawn, so a
+  /// page fits its own text instead of being sliced at the page edge.
+  double _heightAt(double width, double size) {
+    var total = 0.0;
+    for (final block in _blocks()) {
+      final surah = block.surah;
+      if (surah != null) {
+        total += _headerHeight(surah, size);
+      } else {
+        final painter = TextPainter(
+          text: TextSpan(style: _textStyle(size), children: block.spans),
+          textAlign: TextAlign.justify,
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: width);
+        total += painter.height;
+      }
+    }
+    return total;
+  }
+
+  double _headerHeight(int surahNumber, double size) {
+    final title = TextPainter(
+      text: TextSpan(
+        text: 'سورة ${data.surah(surahNumber).name}',
+        style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 20),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.rtl,
+    )..layout();
+    var height = title.height + 24;
+    if (surahNumber != 1 && surahNumber != 9) {
+      final basmala = TextPainter(
+        text: TextSpan(
+          text: _basmala,
+          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size * 0.85),
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+      )..layout();
+      height += 8 + basmala.height;
+    }
+    return height;
+  }
+
+  Widget _blockWidget(BuildContext context, _PageBlock block, double size) {
+    final surah = block.surah;
+    if (surah != null) return _surahHeader(context, surah, size);
+    return RichText(
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+      text: TextSpan(style: _textStyle(size), children: block.spans),
+    );
+  }
+
+  Widget _surahHeader(BuildContext context, int surahNumber, double size) {
     final surah = data.surah(surahNumber);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -238,7 +300,7 @@ class _MushafPage extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'AmiriQuran',
-                  fontSize: fontSize * 0.85,
+                  fontSize: size * 0.85,
                   color: foreground,
                 ),
               ),
@@ -257,23 +319,28 @@ class _MushafPage extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
-                // The page must fit its own text: if the chosen size would run
-                // past the bottom, the whole block shrinks a little instead of
-                // being sliced in half at the page edge.
                 child: LayoutBuilder(
-                  builder: (context, constraints) => ClipRect(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.topCenter,
-                      child: SizedBox(
-                        width: constraints.maxWidth,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: _blocks(context),
-                        ),
-                      ),
-                    ),
-                  ),
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    final height = constraints.maxHeight;
+                    var size = fontSize;
+                    if (_heightAt(width, size) > height && size > _minSize) {
+                      size = _minSize;
+                    }
+                    final scrolls = _heightAt(width, size) > height + 1;
+                    final column = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final block in _blocks())
+                          _blockWidget(context, block, size),
+                      ],
+                    );
+                    return ClipRect(
+                      child: scrolls
+                          ? SingleChildScrollView(child: column)
+                          : column,
+                    );
+                  },
                 ),
               ),
             ),
