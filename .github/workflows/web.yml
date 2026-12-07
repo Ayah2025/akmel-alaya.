@@ -35,6 +35,13 @@ jobs:
       - name: Build web
         run: flutter build web --release --base-href /akmel-alaya./
 
+      - name: Stamp asset URLs so a new deploy is never served from the old cache
+        run: |
+          V="${GITHUB_SHA:0:8}"
+          sed -i "s|main\.dart\.js|main.dart.js?v=${V}|g" build/web/flutter_bootstrap.js
+          sed -i "s|flutter_bootstrap\.js|flutter_bootstrap.js?v=${V}|g" build/web/index.html
+          grep -c "main.dart.js?v=${V}" build/web/flutter_bootstrap.js
+
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:
