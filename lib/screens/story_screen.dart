@@ -52,7 +52,7 @@ class _StoryScreenState extends State<StoryScreen> {
     final id = ++playbackId;
     setState(() {
       playing = true;
-      status = 'الحكاية بتتحكي...';
+      status = 'بتحميل الصوت...';
     });
 
     widget.audio.onComplete(() {
@@ -68,6 +68,10 @@ class _StoryScreenState extends State<StoryScreen> {
 
     try {
       await widget.audio.playAsset(page.narration);
+      if (!mounted || id != playbackId) return;
+      setState(() {
+        status = 'الحكاية بتتحكي...';
+      });
     } catch (_) {
       if (!mounted || id != playbackId) return;
       setState(() {
@@ -174,23 +178,41 @@ class _StoryScreenState extends State<StoryScreen> {
             child: Column(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final maxImage = (screenH * 0.34).clamp(
-                              110.0,
-                              320.0,
-                            );
-                            final height = (constraints.maxWidth * 0.75)
-                                .clamp(110.0, maxImage);
-                            return ClipRRect(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cardPad = shortScreen ? 12.0 : 18.0;
+                      final style = TextStyle(
+                        fontSize: textSize,
+                        height: 1.8,
+                      );
+                      final textPainter = TextPainter(
+                        text: TextSpan(text: page.text, style: style),
+                        textDirection: TextDirection.rtl,
+                      )..layout(
+                          maxWidth: constraints.maxWidth - 32 - cardPad * 2,
+                        );
+                      final maxImage = (constraints.maxWidth * 0.75).clamp(
+                        110.0,
+                        300.0,
+                      );
+                      // The illustration gives up its space first, so the page
+                      // text and the narration button always fit on a phone.
+                      var imageHeight =
+                          constraints.maxHeight -
+                          textPainter.height -
+                          cardPad * 2 -
+                          60;
+                      imageHeight = imageHeight.clamp(80.0, maxImage);
+
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ClipRRect(
                               borderRadius: BorderRadius.circular(18),
                               child: SizedBox(
-                                height: height,
+                                height: imageHeight,
                                 width: double.infinity,
                                 child: Image.asset(
                                   page.image,
@@ -207,50 +229,54 @@ class _StoryScreenState extends State<StoryScreen> {
                                   },
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: EdgeInsets.all(shortScreen ? 14 : 18),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: kLine),
-                          ),
-                          child: Text(
-                            page.text,
-                            style: TextStyle(fontSize: textSize, height: 1.8),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        if (status.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Text(
-                              status,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.grey),
                             ),
-                          ),
-                        ElevatedButton.icon(
-                          onPressed: playing ? _stop : _playNarration,
-                          icon: Icon(playing ? Icons.stop : Icons.volume_up),
-                          label: Text(playing ? 'إيقاف' : 'اسمعي الحكاية'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: kGreen,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 16,
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: EdgeInsets.all(cardPad),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: kLine),
+                              ),
+                              child: Text(page.text, style: style),
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(
+                              onPressed: playing ? _stop : _playNarration,
+                              icon: Icon(
+                                playing ? Icons.stop : Icons.volume_up,
+                              ),
+                              label: Text(
+                                playing ? 'إيقاف الحكاية' : 'اسمعي الحكاية',
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: kGreen,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                  horizontal: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
                             ),
-                          ),
+                            if (status.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  status,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ),
                 if (page.hasVerse)
@@ -258,7 +284,7 @@ class _StoryScreenState extends State<StoryScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                     child: _VerseBox(
                       page: page,
-                      height: (screenH * 0.26).clamp(100.0, 175.0),
+                      height: (screenH * 0.24).clamp(96.0, 165.0),
                       playing: playing,
                       onListen: playing ? _stop : _startVerse,
                     ),
@@ -305,7 +331,7 @@ class _StoryScreenState extends State<StoryScreen> {
                         }),
                       ),
                       SizedBox(
-                        height: 34,
+                        height: 32,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [

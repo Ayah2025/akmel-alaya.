@@ -42,7 +42,10 @@ class AyahAudio implements AyahPlayer {
 
   @override
   Future<void> playUrl(String url) async {
-    await _player.stop();
+    // On web the play() call must stay inside the tap gesture, so the source is
+    // swapped by play() itself instead of awaiting a stop() first (iOS Safari
+    // refuses to start audio when the gesture chain is broken by an await).
+    if (!kIsWeb) await _player.stop();
     await _player.play(UrlSource(url));
   }
 
@@ -57,7 +60,7 @@ class AyahAudio implements AyahPlayer {
         assetKey.startsWith('assets/') ? assetKey.substring(7) : assetKey,
       );
     }
-    await _player.stop();
+    if (!kIsWeb) await _player.stop();
     await _player.play(source);
   }
 
