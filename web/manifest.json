@@ -33,5 +33,14 @@
         }
     ],
     "lang": "ar",
-    "dir": "rtl"
+    "dir": "rtl",
+    "scope": ".",
+    "display_override": [
+        "standalone",
+        "minimal-ui"
+    ],
+    "categories": [
+        "education",
+        "kids"
+    ]
 }
