@@ -255,11 +255,25 @@ class _MushafPage extends StatelessWidget {
         Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
+              child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _blocks(context),
+                // The page must fit its own text: if the chosen size would run
+                // past the bottom, the whole block shrinks a little instead of
+                // being sliced in half at the page edge.
+                child: LayoutBuilder(
+                  builder: (context, constraints) => ClipRect(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: constraints.maxWidth,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: _blocks(context),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

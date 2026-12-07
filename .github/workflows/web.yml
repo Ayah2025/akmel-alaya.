@@ -33,7 +33,7 @@ jobs:
           flutter test
 
       - name: Build web
-        run: flutter build web --release --base-href /akmel-alaya./
+        run: flutter build web --release --base-href /akmel-alaya./ --no-web-resources-cdn
 
       - name: Stamp asset URLs so a new deploy is never served from the old cache
         run: |
@@ -41,6 +41,43 @@ jobs:
           sed -i "s|main\.dart\.js|main.dart.js?v=${V}|g" build/web/flutter_bootstrap.js
           sed -i "s|flutter_bootstrap\.js|flutter_bootstrap.js?v=${V}|g" build/web/index.html
           grep -c "main.dart.js?v=${V}" build/web/flutter_bootstrap.js
+
+      - name: Fill in the offline cache list for the service worker
+        run: |
+          cd build/web
+          python3 - <<'PY'
+          import json, os
+          # The shell, the fonts and the mushaf text are saved up front; the
+          # drawing engine and the story media are saved as they are used.
+          always = {
+              'index.html', 'flutter_bootstrap.js', 'flutter.js', 'manifest.json',
+              'favicon.png', 'main.dart.js', 'version.json', 'assets/FontManifest.json',
+              'assets/AssetManifest.bin', 'assets/AssetManifest.bin.json',
+              'assets/assets/quran/mushaf.json',
+          }
+          prefixes = ('assets/fonts/', 'assets/assets/fonts/', 'assets/packages/', 'icons/')
+          files = []
+          for root, _dirs, names in os.walk('.'):
+              for name in names:
+                  path = os.path.relpath(os.path.join(root, name), '.').replace(os.sep, '/')
+                  if path in ('sw.js', 'flutter_service_worker.js'):
+                      continue
+                  if path.endswith('.map') or path.endswith('.symbols'):
+                      continue
+                  if path in always or path.startswith(prefixes):
+                      files.append(path)
+          files.sort()
+          version = os.environ['GITHUB_SHA'][:8]
+          with open('sw.js') as handle:
+              sw = handle.read()
+          sw = sw.replace('__SW_VERSION__', version)
+          sw = sw.replace('__PRECACHE__', json.dumps(files))
+          with open('sw.js', 'w') as handle:
+              handle.write(sw)
+          saved = sum(os.path.getsize(f) for f in files)
+          print('%d files, %.1f MB saved up front' % (len(files), saved / 1048576.0))
+          PY
+          grep -c 'akmel-' sw.js
 
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4
