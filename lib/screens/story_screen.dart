@@ -293,7 +293,7 @@ class _StoryScreenState extends State<StoryScreen> {
                     color: Color(0xFFFBF7EC),
                     border: Border(top: BorderSide(color: kLine)),
                   ),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
