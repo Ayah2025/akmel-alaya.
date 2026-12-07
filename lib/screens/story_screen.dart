@@ -144,6 +144,9 @@ class _StoryScreenState extends State<StoryScreen> {
   @override
   Widget build(BuildContext context) {
     final total = widget.story.pages.length;
+    final screenH = MediaQuery.sizeOf(context).height;
+    final shortScreen = screenH < 760;
+    final textSize = screenH < 700 ? 17.0 : 19.0;
 
     return Scaffold(
       appBar: AppBar(
@@ -172,16 +175,18 @@ class _StoryScreenState extends State<StoryScreen> {
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            final height = (constraints.maxWidth * 0.75).clamp(
-                              170.0,
-                              340.0,
+                            final maxImage = (screenH * 0.34).clamp(
+                              110.0,
+                              320.0,
                             );
+                            final height = (constraints.maxWidth * 0.75)
+                                .clamp(110.0, maxImage);
                             return ClipRRect(
                               borderRadius: BorderRadius.circular(18),
                               child: SizedBox(
@@ -205,9 +210,9 @@ class _StoryScreenState extends State<StoryScreen> {
                             );
                           },
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Container(
-                          padding: const EdgeInsets.all(18),
+                          padding: EdgeInsets.all(shortScreen ? 14 : 18),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
@@ -215,66 +220,13 @@ class _StoryScreenState extends State<StoryScreen> {
                           ),
                           child: Text(
                             page.text,
-                            style: const TextStyle(fontSize: 19, height: 1.9),
+                            style: TextStyle(fontSize: textSize, height: 1.8),
                           ),
                         ),
-                        if (page.hasVerse) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF3EFE4),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: kGold),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.auto_stories,
-                                      size: 18,
-                                      color: kGreen,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Text(
-                                      'الآية',
-                                      style: TextStyle(
-                                        color: kGreen,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      'سورة ${surahNameOf(page.verseSurah!)}: ${page.verseAyahs.join('-')}',
-                                      style: const TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  page.verseText!,
-                                  textAlign: TextAlign.center,
-                                  style: kAyahTextSmall,
-                                ),
-                                const SizedBox(height: 10),
-                                OutlinedButton.icon(
-                                  onPressed: playing ? _stop : _startVerse,
-                                  icon: const Icon(Icons.play_arrow),
-                                  label: const Text('استمعي للآية'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         if (status.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
                               status,
                               textAlign: TextAlign.center,
@@ -288,7 +240,10 @@ class _StoryScreenState extends State<StoryScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: kGreen,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                              horizontal: 16,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -298,8 +253,18 @@ class _StoryScreenState extends State<StoryScreen> {
                     ),
                   ),
                 ),
+                if (page.hasVerse)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: _VerseBox(
+                      page: page,
+                      height: (screenH * 0.26).clamp(100.0, 175.0),
+                      playing: playing,
+                      onListen: playing ? _stop : _startVerse,
+                    ),
+                  ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -324,7 +289,7 @@ class _StoryScreenState extends State<StoryScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List<Widget>.generate(total, (i) {
@@ -339,12 +304,22 @@ class _StoryScreenState extends State<StoryScreen> {
                           );
                         }),
                       ),
-                      SwitchListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        value: autoAdvance,
-                        onChanged: (value) => setState(() => autoAdvance = value),
-                        title: const Text('انتقال تلقائي للصفحة اللي بعدها'),
+                      SizedBox(
+                        height: 34,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'انتقال تلقائي',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                            Switch(
+                              value: autoAdvance,
+                              onChanged: (value) =>
+                                  setState(() => autoAdvance = value),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -355,5 +330,113 @@ class _StoryScreenState extends State<StoryScreen> {
         ),
       ),
     );
+  }
+}
+
+/// The verse box: always fully visible above the page nav, with a font size
+/// fitted to the space it has, so the whole ayah (and its diacritics) can be
+/// read without scrolling on a short window.
+class _VerseBox extends StatelessWidget {
+  const _VerseBox({
+    required this.page,
+    required this.height,
+    required this.playing,
+    required this.onListen,
+  });
+
+  final StoryPage page;
+  final double height;
+  final bool playing;
+  final VoidCallback onListen;
+
+  static const TextStyle _base = TextStyle(
+    fontFamily: kQuranFont,
+    height: 1.75,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3EFE4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: kGold),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_stories, size: 16, color: kGreen),
+              const SizedBox(width: 6),
+              const Text(
+                'الآية',
+                style: TextStyle(
+                  color: kGreen,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'سورة ${surahNameOf(page.verseSurah!)}: ${page.verseAyahs.join('-')}',
+                style: const TextStyle(color: Colors.grey, fontSize: 11),
+              ),
+              IconButton(
+                onPressed: onListen,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: 34,
+                  minHeight: 34,
+                ),
+                tooltip: 'استمعي للآية',
+                icon: Icon(
+                  playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
+                  color: kGreen,
+                ),
+              ),
+            ],
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final style = _fittedStyle(
+                  page.verseText!,
+                  constraints.maxWidth,
+                  constraints.maxHeight,
+                );
+                return Center(
+                  child: Text(
+                    page.verseText!,
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
+                    style: style,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Largest font size that still fits the whole ayah in the space available.
+  /// The extra 8% leaves room for the diacritics above and below the letters.
+  TextStyle _fittedStyle(String text, double maxWidth, double maxHeight) {
+    var size = 24.0;
+    while (size > 10) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: _base.copyWith(fontSize: size)),
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.center,
+      )..layout(maxWidth: maxWidth);
+      if (painter.height * 1.08 <= maxHeight) break;
+      size -= 0.5;
+    }
+    return _base.copyWith(fontSize: size);
   }
 }

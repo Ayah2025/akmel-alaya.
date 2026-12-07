@@ -276,9 +276,9 @@ void main() {
     expect(find.text('الآية'), findsOneWidget);
     expect(find.textContaining('أَصْحَابِ الْفِيلِ'), findsWidgets);
 
-    await tester.ensureVisible(find.text('استمعي للآية'));
+    await tester.ensureVisible(find.byTooltip('استمعي للآية'));
     await tester.pump();
-    await tester.tap(find.text('استمعي للآية'));
+    await tester.tap(find.byTooltip('استمعي للآية'));
     await tester.pump();
     await tester.pump();
 
