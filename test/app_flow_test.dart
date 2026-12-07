@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:akmel_alaya/ayah_audio.dart';
 import 'package:akmel_alaya/models.dart';
 import 'package:akmel_alaya/quran_api.dart';
+import 'package:akmel_alaya/mushaf/mushaf_prefs.dart';
 import 'package:akmel_alaya/screens/home_screen.dart';
 import 'package:akmel_alaya/screens/memorize_screen.dart';
 import 'package:akmel_alaya/screens/quiz_screen.dart';
@@ -84,7 +85,7 @@ Widget wrap(Widget child) => MaterialApp(
 
 void main() {
   testWidgets('home lists both modes', (tester) async {
-    await tester.pumpWidget(wrap(HomeScreen(api: FakeApi(), audio: FakePlayer())));
+    await tester.pumpWidget(wrap(HomeScreen(api: FakeApi(), audio: FakePlayer(), prefs: MushafPrefs())));
     await tester.pump();
     await tester.pump();
 

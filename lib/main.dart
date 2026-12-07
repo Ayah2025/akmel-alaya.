@@ -1,14 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'ayah_audio.dart';
+import 'mushaf/mushaf_prefs.dart';
 import 'quran_api.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
-void main() => runApp(const AkmelAlayaApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await MushafPrefs.load();
+  runApp(AkmelAlayaApp(prefs: prefs));
+}
 
 class AkmelAlayaApp extends StatelessWidget {
-  const AkmelAlayaApp({super.key});
+  final MushafPrefs prefs;
+
+  const AkmelAlayaApp({super.key, required this.prefs});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +27,7 @@ class AkmelAlayaApp extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: HomeScreen(api: QuranApi(), audio: AyahAudio()),
+      home: HomeScreen(api: QuranApi(), audio: AyahAudio(), prefs: prefs),
     );
   }
 }

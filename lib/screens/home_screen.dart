@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../ayah_audio.dart';
 import '../models.dart';
 import '../quran_api.dart';
+import '../mushaf/mushaf_prefs.dart';
 import '../theme.dart';
 import 'memorize_screen.dart';
+import 'mushaf_screen.dart';
 import 'quiz_screen.dart';
 import 'stories_screen.dart';
 
@@ -12,8 +14,14 @@ import 'stories_screen.dart';
 class HomeScreen extends StatefulWidget {
   final QuranApi api;
   final AyahPlayer audio;
+  final MushafPrefs prefs;
 
-  const HomeScreen({super.key, required this.api, required this.audio});
+  const HomeScreen({
+    super.key,
+    required this.api,
+    required this.audio,
+    required this.prefs,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -97,6 +105,13 @@ class _HomeScreenState extends State<HomeScreen> {
             child: const Text('إعادة المحاولة'),
           ),
         ),
+        const SizedBox(height: 26),
+        _ModeCard(
+          icon: Icons.menu_book,
+          title: 'المصحف',
+          subtitle: 'المصحف كاملاً، ٦٠٤ صفحات، يعمل بدون إنترنت',
+          onTap: () => _open(MushafScreen(prefs: widget.prefs)),
+        ),
       ],
     );
   }
@@ -157,6 +172,13 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'قصص الأنبياء والصحابة',
           subtitle: 'حكايات بصوت وصور للأطفال',
           onTap: () => _open(StoriesScreen(audio: widget.audio)),
+        ),
+        const SizedBox(height: 14),
+        _ModeCard(
+          icon: Icons.menu_book,
+          title: 'المصحف',
+          subtitle: 'المصحف كاملاً، ٦٠٤ صفحات، يعمل بدون إنترنت',
+          onTap: () => _open(MushafScreen(prefs: widget.prefs)),
         ),
         const SizedBox(height: 24),
         const Text(
