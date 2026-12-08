@@ -35,6 +35,12 @@ jobs:
       - name: Build web
         run: flutter build web --release --base-href /akmel-alaya./ --no-web-resources-cdn
 
+      - name: Build the word-by-word timing map for the mushaf tap
+        run: |
+          python3 tools/build_word_timings.py \
+            --mushaf assets/quran/mushaf.json --fetch \
+            --out build/web/assets/quran/word_timings.json
+
       - name: Stamp asset URLs so a new deploy is never served from the old cache
         run: |
           V="${GITHUB_SHA:0:8}"
@@ -54,6 +60,7 @@ jobs:
               'favicon.png', 'main.dart.js', 'version.json', 'assets/FontManifest.json',
               'assets/AssetManifest.bin', 'assets/AssetManifest.bin.json',
               'assets/assets/quran/mushaf.json',
+              'assets/quran/word_timings.json',
           }
           prefixes = ('assets/fonts/', 'assets/assets/fonts/', 'assets/packages/', 'icons/')
           files = []
