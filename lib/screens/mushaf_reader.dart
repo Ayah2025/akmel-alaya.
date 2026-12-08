@@ -1,8 +1,170 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/gestures.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../mushaf/mushaf_data.dart';
 import '../mushaf/mushaf_prefs.dart';
 import '../theme.dart';
+
+// The word tap lives here with the reader: where each drawn word is heard in
+// Al-Ajmi's recitation, and the player that seeks to it.
+
+/// Where one word of the page is heard in Al-Ajmi's surah recording.
+class WordSlice {
+  final int startMs;
+  final int endMs;
+
+  const WordSlice(this.startMs, this.endMs);
+
+  int get lengthMs => endMs - startMs;
+}
+
+/// The word map for the mushaf, built when the site is deployed.
+///
+/// Every word the mushaf draws has a place in the reciter's surah recording,
+/// except the basmala that a couple of surahs carry inside their first ayah;
+/// those are left empty and play the whole ayah instead.
+class WordTimings {
+  final Map<String, List<WordSlice?>> _ayahs;
+
+  const WordTimings(this._ayahs);
+
+  /// Loaded from the built site, not bundled: it is 1.3 MB, and the page must
+  /// still open when the network is slow or gone.
+  static const String path = 'assets/quran/word_timings.json';
+
+  static WordTimings? _cached;
+  static Future<WordTimings?>? _loading;
+
+  /// Returns null when the map cannot be read; the reader then plays ayahs.
+  static Future<WordTimings?> load({http.Client? client}) {
+    final cached = _cached;
+    if (cached != null) return Future<WordTimings?>.value(cached);
+    final pending = _loading;
+    if (pending != null) return pending;
+    final future = _fetch(client ?? http.Client());
+    _loading = future;
+    return future;
+  }
+
+  static Future<WordTimings?> _fetch(http.Client client) async {
+    try {
+      final uri = Uri.base.resolve(path);
+      final response = await client.get(uri);
+      if (response.statusCode != 200) return null;
+      final map = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      final parsed = WordTimings.fromJson(map);
+      _cached = parsed;
+      return parsed;
+    } catch (_) {
+      return null;
+    } finally {
+      _loading = null;
+    }
+  }
+
+  static WordTimings fromJson(Map<String, dynamic> json) {
+    final ayahs = <String, List<WordSlice?>>{};
+    json.forEach((surah, value) {
+      (value as Map<String, dynamic>).forEach((ayah, words) {
+        ayahs['$surah:$ayah'] = (words as List<dynamic>).map((entry) {
+          if (entry == null) return null;
+          final pair = entry as List<dynamic>;
+          return WordSlice((pair[0] as num).toInt(), (pair[1] as num).toInt());
+        }).toList(growable: false);
+      });
+    });
+    return WordTimings(ayahs);
+  }
+
+  /// The slice for the [index]th word the mushaf draws in this ayah, if any.
+  WordSlice? slice(int surah, int ayah, int index) {
+    final words = _ayahs['$surah:$ayah'];
+    if (words == null || index < 0 || index >= words.length) return null;
+    return words[index];
+  }
+}
+
+/// Plays a single word out of the reciter's surah recording, or the whole
+/// ayah when the word has no timing of its own.
+abstract class WordPlayer {
+  Future<void> playWord(int surah, int startMs, int endMs);
+
+  Future<void> playAyah(int surah, int ayah);
+
+  Future<void> stop();
+
+  Future<void> dispose();
+}
+
+/// Al-Ajmi's recitation: the surah file from mp3quran, seeked to the word.
+class AjmiWordAudio implements WordPlayer {
+  static const String _surahBase = 'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/';
+  static const String _ayahBase =
+      'https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/';
+
+  final AudioPlayer _player = AudioPlayer();
+  Timer? _stopAt;
+  String? _loaded;
+
+  AjmiWordAudio() {
+    _player.setReleaseMode(ReleaseMode.stop);
+  }
+
+  static String surahUrl(int surah) =>
+      '$_surahBase${surah.toString().padLeft(3, '0')}.mp3';
+
+  static String ayahUrl(int surah, int ayah) =>
+      '$_ayahBase${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
+
+  @override
+  Future<void> playWord(int surah, int startMs, int endMs) async {
+    _stopAt?.cancel();
+    final url = surahUrl(surah);
+    final length = (endMs - startMs).clamp(120, 20000);
+    try {
+      if (_loaded == url) {
+        await _player.seek(Duration(milliseconds: startMs));
+        await _player.resume();
+      } else {
+        await _player.play(UrlSource(url), position: Duration(milliseconds: startMs));
+        _loaded = url;
+      }
+      _stopAt = Timer(Duration(milliseconds: length + 60), () {
+        _player.pause();
+      });
+    } catch (_) {
+      // The surah file is out of reach (offline, or mp3quran did not answer):
+      // fall back to the whole ayah in the same voice.
+      await playAyah(surah, 0);
+    }
+  }
+
+  @override
+  Future<void> playAyah(int surah, int ayah) async {
+    _stopAt?.cancel();
+    if (ayah <= 0) return;
+    await _player.play(UrlSource(ayahUrl(surah, ayah)));
+    _loaded = null;
+  }
+
+  @override
+  Future<void> stop() async {
+    _stopAt?.cancel();
+    await _player.stop();
+  }
+
+  @override
+  Future<void> dispose() async {
+    _stopAt?.cancel();
+    await _player.dispose();
+  }
+}
+
 
 /// Reads the mushaf page by page, exactly as it is printed.
 class MushafReader extends StatefulWidget {
@@ -10,11 +172,19 @@ class MushafReader extends StatefulWidget {
   final MushafPrefs prefs;
   final int startPage;
 
+  /// Plays one word of the page. Created here when not handed in.
+  final WordPlayer? wordAudio;
+
+  /// The word map; loaded from the site when not handed in.
+  final WordTimings? timings;
+
   const MushafReader({
     super.key,
     required this.data,
     required this.prefs,
     required this.startPage,
+    this.wordAudio,
+    this.timings,
   });
 
   @override
@@ -25,17 +195,43 @@ class _MushafReaderState extends State<MushafReader> {
   late final PageController _controller;
   late int _page;
 
+  late final WordPlayer _audio;
+  bool _ownAudio = false;
+  WordTimings? _timings;
+
   @override
   void initState() {
     super.initState();
     _page = widget.startPage.clamp(1, MushafData.pageCount);
     _controller = PageController(initialPage: _page - 1);
+    _audio = widget.wordAudio ?? AjmiWordAudio();
+    _ownAudio = widget.wordAudio == null;
+    _timings = widget.timings;
+    if (_timings == null) _loadTimings();
     WidgetsBinding.instance.addPostFrameCallback((_) => _remember());
+  }
+
+  Future<void> _loadTimings() async {
+    final timings = await WordTimings.load();
+    if (!mounted) return;
+    setState(() => _timings = timings);
+  }
+
+  /// A tap on one word: that word alone when the map knows where it is,
+  /// the whole ayah in the same voice when it does not.
+  void _tapWord(int surah, int ayah, int index) {
+    final slice = _timings?.slice(surah, ayah, index);
+    if (slice != null) {
+      _audio.playWord(surah, slice.startMs, slice.endMs);
+    } else {
+      _audio.playAyah(surah, ayah);
+    }
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    if (_ownAudio) _audio.dispose();
     super.dispose();
   }
 
@@ -128,6 +324,7 @@ class _MushafReaderState extends State<MushafReader> {
                 background: bg,
                 onNext: () => _step(1),
                 onPrevious: () => _step(-1),
+                onWordTap: _tapWord,
               ),
             ),
           ),
@@ -145,7 +342,7 @@ class _PageBlock {
   const _PageBlock.surahHead(this.surah) : spans = null;
 }
 
-class _MushafPage extends StatelessWidget {
+class _MushafPage extends StatefulWidget {
   final MushafData data;
   final int pageNumber;
   final double fontSize;
@@ -154,6 +351,7 @@ class _MushafPage extends StatelessWidget {
   final Color background;
   final VoidCallback onNext;
   final VoidCallback onPrevious;
+  final void Function(int surah, int ayah, int wordIndex)? onWordTap;
 
   const _MushafPage({
     required this.data,
@@ -164,17 +362,65 @@ class _MushafPage extends StatelessWidget {
     required this.background,
     required this.onNext,
     required this.onPrevious,
+    this.onWordTap,
   });
 
+  @override
+  State<_MushafPage> createState() => _MushafPageState();
+}
+
+class _MushafPageState extends State<_MushafPage> {
   static const String _basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
   /// The smallest size a page is ever drawn at, whatever she picked: a page
   /// never shrinks below وسط. If it still does not fit, it scrolls.
   static const double _minSize = 28;
 
+  /// Diacritics, waqf signs and the small marks: a token made only of these is
+  /// a pause sign, not a word, and is never a thing to tap.
+  static final RegExp _marks = RegExp(
+      '[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u0640\uFEFF]');
+
+  static bool _isMarkOnly(String token) =>
+      token.replaceAll(_marks, '').trim().isEmpty;
+
+  final List<TapGestureRecognizer> _recognizers = <TapGestureRecognizer>[];
+  String? _selected;
+  Timer? _clearSelection;
+
+  MushafData get data => widget.data;
+  bool get night => widget.night;
+  Color get foreground => widget.foreground;
+
+  @override
+  void dispose() {
+    _clearSelection?.cancel();
+    _releaseRecognizers();
+    super.dispose();
+  }
+
+  void _releaseRecognizers() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+  }
+
+  void _tapWord(int surah, int ayah, int index) {
+    final key = '$surah:$ayah:$index';
+    setState(() => _selected = key);
+    _clearSelection?.cancel();
+    _clearSelection = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _selected = null);
+    });
+    widget.onWordTap?.call(surah, ayah, index);
+  }
+
   /// The page as an ordered list of blocks: a run of ayahs, or a surah head.
-  List<_PageBlock> _blocks() {
-    final ayahs = data.page(pageNumber);
+  /// When [interactive] is set, every drawn word carries its own tap handler.
+  List<_PageBlock> _blocks({bool interactive = false}) {
+    if (interactive) _releaseRecognizers();
+    final ayahs = data.page(widget.pageNumber);
     final blocks = <_PageBlock>[];
     final spans = <InlineSpan>[];
     int? openSurah;
@@ -193,7 +439,7 @@ class _MushafPage extends StatelessWidget {
         }
         openSurah = ayah.surah;
       }
-      spans.add(TextSpan(text: '${ayah.text} '));
+      spans.addAll(_wordSpans(ayah, interactive));
       spans.add(TextSpan(
         text: ' ﴿${arabicDigits(ayah.ayah)}﴾ ',
         style: TextStyle(
@@ -207,6 +453,40 @@ class _MushafPage extends StatelessWidget {
     return blocks;
   }
 
+  /// One ayah, word by word, so a tap knows which word it landed on.
+  List<InlineSpan> _wordSpans(MushafAyah ayah, bool interactive) {
+    final spans = <InlineSpan>[];
+    final tokens = ayah.text.split(' ');
+    var wordIndex = 0;
+    for (final token in tokens) {
+      if (token.isEmpty) continue;
+      if (_isMarkOnly(token)) {
+        spans.add(TextSpan(text: '$token '));
+        continue;
+      }
+      final index = wordIndex++;
+      if (!interactive) {
+        spans.add(TextSpan(text: '$token '));
+        continue;
+      }
+      final key = '${ayah.surah}:${ayah.ayah}:$index';
+      final recognizer = TapGestureRecognizer()
+        ..onTap = () => _tapWord(ayah.surah, ayah.ayah, index);
+      _recognizers.add(recognizer);
+      spans.add(TextSpan(
+        text: '$token ',
+        recognizer: recognizer,
+        style: _selected == key
+            ? TextStyle(
+                backgroundColor: (night ? kMushafNightGold : kMushafGold)
+                    .withValues(alpha: 0.32),
+              )
+            : null,
+      ));
+    }
+    return spans;
+  }
+
   TextStyle _textStyle(double size) => TextStyle(
         fontFamily: 'AmiriQuran',
         fontSize: size,
@@ -216,9 +496,9 @@ class _MushafPage extends StatelessWidget {
 
   /// How tall the page is at a given size, measured before it is drawn, so a
   /// page fits its own text instead of being sliced at the page edge.
-  double _heightAt(double width, double size) {
+  double _heightAt(double width, double size, List<_PageBlock> blocks) {
     var total = 0.0;
-    for (final block in _blocks()) {
+    for (final block in blocks) {
       final surah = block.surah;
       if (surah != null) {
         total += _headerHeight(surah, size);
@@ -315,6 +595,7 @@ class _MushafPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final blocks = _blocks(interactive: widget.onWordTap != null);
     return Stack(
       children: [
         Column(
@@ -326,15 +607,15 @@ class _MushafPage extends StatelessWidget {
                   builder: (context, constraints) {
                     final width = constraints.maxWidth;
                     final height = constraints.maxHeight;
-                    var size = fontSize;
-                    if (_heightAt(width, size) > height && size > _minSize) {
+                    var size = widget.fontSize;
+                    if (_heightAt(width, size, blocks) > height && size > _minSize) {
                       size = _minSize;
                     }
-                    final scrolls = _heightAt(width, size) > height + 1;
+                    final scrolls = _heightAt(width, size, blocks) > height + 1;
                     final column = Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final block in _blocks())
+                        for (final block in blocks)
                           _blockWidget(context, block, size),
                       ],
                     );
@@ -363,7 +644,7 @@ class _MushafPage extends StatelessWidget {
           width: 34,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: onPrevious,
+            onTap: widget.onPrevious,
           ),
         ),
         Positioned(
@@ -373,7 +654,7 @@ class _MushafPage extends StatelessWidget {
           width: 34,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: onNext,
+            onTap: widget.onNext,
           ),
         ),
       ],
@@ -390,7 +671,7 @@ class _MushafPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
-              arabicDigits(pageNumber),
+              arabicDigits(widget.pageNumber),
               style: TextStyle(
                 fontFamily: 'AmiriQuran',
                 fontSize: 17,
