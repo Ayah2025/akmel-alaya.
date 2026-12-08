@@ -37,9 +37,279 @@ jobs:
 
       - name: Build the word-by-word timing map for the mushaf tap
         run: |
-          python3 tools/build_word_timings.py \
-            --mushaf assets/quran/mushaf.json --fetch \
-            --out build/web/assets/quran/word_timings.json
+          python3 - <<'PY'
+          """Build the word-by-word timing map for the mushaf screen.
+
+          The mushaf draws its own Uthmani text, word by word. Al-Ajmi's recitation
+          comes with a timing for each word of the King Fahd Complex text. The two
+          number their words differently in a handful of ayahs, so each drawn word is
+          matched to the timed words that say it, and the map is checked before it is
+          written.
+
+          Inputs (downloaded by the deploy workflow):
+            --mushaf      assets/quran/mushaf.json from this repo
+            --timings     directory of <surah:03>.json timing files for the reciter
+            --hafs-words  hafs-words.json, the timed words with their text
+
+          Output: {"surah": {"ayah": [[start_ms, end_ms], ...]}} where entry i belongs
+          to the i-th word the mushaf draws in that ayah. A null entry is a word with
+          no timing of its own (the basmala a few surahs carry inside ayah 1).
+          """
+
+          import argparse
+          import difflib
+          import urllib.request
+          import json
+          import os
+          import re
+          import sys
+          import tempfile
+
+          # Diacritics, waqf signs and the small marks that differ between the two texts.
+          MARKS = re.compile('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u0640\ufeff]')
+
+          # A pause long enough that no single drawn word should ever straddle it.
+          PAUSE_MS = 400
+
+
+          def strip_marks(word):
+              return MARKS.sub('', word)
+
+
+          def is_mark_only(word):
+              return strip_marks(word).strip() == ''
+
+
+          def norm(word):
+              word = strip_marks(word)
+              word = word.replace('\u0671', '\u0627')          # alef wasla -> alef
+              for alef in '\u0623\u0625\u0622':
+                  word = word.replace(alef, '\u0627')
+              word = word.replace('\u0649', '\u064A')          # alef maqsura -> ya
+              word = word.replace('\u0629', '\u0647')          # ta marbuta -> ha
+              word = word.replace('\u0624', '\u0648').replace('\u0626', '\u064A')
+              word = word.replace('\u06E5', '\u0648').replace('\u06E6', '\u064A')
+              word = re.sub('[\u0621\u0654\u0655]', '', word)
+              return word.strip()
+
+
+          BASMALA = norm('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ')
+
+
+          def load_mushaf(path):
+              data = json.load(open(path, encoding='utf-8'))
+              ayahs = {}
+              for page in data['pages']:
+                  for surah, ayah, text in page:
+                      words = [w for w in text.split() if not is_mark_only(w)]
+                      ayahs[(surah, ayah)] = words
+              return ayahs
+
+
+          def load_timings(directory, surahs=114):
+              timings = {}
+              for surah in range(1, surahs + 1):
+                  path = os.path.join(directory, '%03d.json' % surah)
+                  with open(path, encoding='utf-8') as handle:
+                      for ayah, words in json.load(handle).items():
+                          timings[(surah, int(ayah))] = words
+              return timings
+
+
+          def similarity(a, b):
+              """0 for the same word, 1 for nothing in common."""
+              if a == b:
+                  return 0.0
+              if not a or not b:
+                  return 1.0
+              return 1.0 - difflib.SequenceMatcher(None, a, b).ratio()
+
+
+          def align(drawn, heard):
+              """Match drawn words to timed words, letting one cover two and the reverse.
+
+              Returns a list, one entry per drawn word: the (first, last) indices of the
+              timed words that say it, or None when the drawn word is not in the audio.
+              Only an exact reading of the letters is allowed to join or split a word;
+              anything else falls back to a word-for-word match that the caller reports.
+              """
+              n, m = len(drawn), len(heard)
+              dn = [norm(w) for w in drawn]
+              tn = [norm(w) for w in heard]
+              INF = float('inf')
+              cost = [[INF] * (m + 1) for _ in range(n + 1)]
+              back = [[None] * (m + 1) for _ in range(n + 1)]
+              cost[0][0] = 0.0
+              for i in range(n + 1):
+                  for j in range(m + 1):
+                      here = cost[i][j]
+                      if here == INF:
+                          continue
+                      moves = []
+                      if i < n and j < m:
+                          same = dn[i] == tn[j]
+                          moves.append((i + 1, j + 1,
+                                        0.0 if same else 0.5 + 0.5 * similarity(dn[i], tn[j]),
+                                        ('one', i, j)))
+                      if i < n and j + 1 < m:
+                          # one drawn word heard as two
+                          joined = tn[j] + tn[j + 1]
+                          moves.append((i + 1, j + 2,
+                                        0.02 if joined == dn[i] else 1.6,
+                                        ('merge', i, (j, j + 1))))
+                      if i + 1 < n and j < m:
+                          # two drawn words heard as one
+                          joined = dn[i] + dn[i + 1]
+                          moves.append((i + 2, j + 1,
+                                        0.02 if joined == tn[j] else 1.6,
+                                        ('split', (i, i + 1), j)))
+                      if i < n:
+                          # a drawn word the timing does not carry (the basmala)
+                          moves.append((i + 1, j, 1.0, ('skip', i, None)))
+                      if j < m:
+                          # A word the reciter went back over: heard again, drawn once.
+                          # Skipping it is nearly free, so every drawn word keeps the
+                          # first place it is heard rather than a later repeat.
+                          repeated = tn[j] in tn[:j]
+                          moves.append((i, j + 1, 0.05 if repeated else 1.1,
+                                        ('extra', None, j)))
+                      for ni, nj, step, action in moves:
+                          total = here + step
+                          if total < cost[ni][nj]:
+                              cost[ni][nj] = total
+                              back[ni][nj] = (i, j, action)
+              mapping = [None] * n
+              i, j = n, m
+              while (i, j) != (0, 0):
+                  step = back[i][j]
+                  if step is None:
+                      raise RuntimeError('no path through the alignment')
+                  pi, pj, action = step
+                  kind = action[0]
+                  if kind == 'one':
+                      mapping[action[1]] = (action[2], action[2])
+                  elif kind == 'merge':
+                      mapping[action[1]] = action[2]
+                  elif kind == 'split':
+                      first, second = action[1]
+                      mapping[first] = (action[2], action[2])
+                      mapping[second] = (action[2], action[2])
+                  i, j = pi, pj
+              return mapping, cost[n][m]
+
+
+          def main():
+              parser = argparse.ArgumentParser()
+              parser.add_argument('--mushaf', required=True)
+              parser.add_argument('--timings', help='directory of timing files, or --fetch')
+              parser.add_argument('--hafs-words', help='hafs-words.json, or --fetch')
+              parser.add_argument('--fetch', action='store_true',
+                                  help='download the timings from the dataset first')
+              parser.add_argument('--out', required=True)
+              args = parser.parse_args()
+
+              if args.fetch:
+                  base = ('https://huggingface.co/datasets/voltarostudio/'
+                          'quran-word-timings-mp3quran/raw/main/')
+                  work = tempfile.mkdtemp(prefix='word-timings-')
+                  args.hafs_words = os.path.join(work, 'hafs-words.json')
+                  urllib.request.urlretrieve(base + 'hafs-words.json', args.hafs_words)
+                  args.timings = os.path.join(work, 'timings')
+                  os.makedirs(args.timings, exist_ok=True)
+                  for surah in range(1, 115):
+                      name = '%03d.json' % surah
+                      urllib.request.urlretrieve(base + 'timings/ajmi/' + name,
+                                                 os.path.join(args.timings, name))
+              if not args.timings or not args.hafs_words:
+                  parser.error('give --timings and --hafs-words, or --fetch')
+
+              drawn_ayahs = load_mushaf(args.mushaf)
+              timings = load_timings(args.timings)
+              with open(args.hafs_words, encoding='utf-8') as handle:
+                  timed_text = json.load(handle)
+
+              out = {}
+              stats = {
+                  'ayahs': 0, 'words': 0, 'unmapped': 0, 'merged': 0, 'split': 0,
+                  'variant': 0, 'low_confidence': 0, 'pause_crossings': 0,
+                  'missing': 0,
+              }
+              problems = []
+              variants = []
+
+              for (surah, ayah), drawn in sorted(drawn_ayahs.items()):
+                  key = '%d:%d' % (surah, ayah)
+                  timed = timings.get((surah, ayah))
+                  texts = timed_text.get(key)
+                  if timed is None or texts is None:
+                      stats['missing'] += 1
+                      problems.append('%s: no timing' % key)
+                      continue
+                  stats['ayahs'] += 1
+                  # The timing file lists a word once per time it is heard; the text list
+                  # gives each word its own text. Line them up by word number.
+                  by_number = {}
+                  for number, text in texts:
+                      by_number.setdefault(int(number), text)
+                  words = [(int(w[0]), int(w[1]), int(w[2]), float(w[3])) for w in timed]
+
+                  heard_words = [by_number.get(w[0], '') for w in words]
+                  mapping, _cost = align(drawn, heard_words)
+                  entries = []
+                  for index, (word, span) in enumerate(zip(drawn, mapping)):
+                      if span is None:
+                          entries.append(None)
+                          stats['unmapped'] += 1
+                          continue
+                      first, last = span
+                      if last > first:
+                          stats['merged'] += 1
+                      if index + 1 < len(drawn) and mapping[index + 1] == span and last == first:
+                          stats['split'] += 1
+                      start = words[first][1]
+                      end = words[last][2]
+                      # A drawn word must not straddle a pause: if the reciter stopped
+                      # between the timed words it covers, the map is wrong.
+                      for k in range(first, last):
+                          if words[k + 1][1] - words[k][2] >= PAUSE_MS:
+                              stats['pause_crossings'] += 1
+                              problems.append('%s word %d straddles a %d ms pause'
+                                              % (key, index + 1, words[k + 1][1] - words[k][2]))
+                      if any(w[3] < 0.5 for w in words[first:last + 1]):
+                          stats['low_confidence'] += 1
+                      # Does the timed word actually say the drawn word?
+                      heard = ''.join(heard_words[k] for k in range(first, last + 1))
+                      if norm(heard) != norm(word):
+                          variants.append((key, index + 1, word, heard))
+                      if entries and entries[-1] and start < entries[-1][0]:
+                          problems.append('%s word %d runs backwards' % (key, index + 1))
+                      entries.append([start, end])
+                      stats['words'] += 1
+                  out.setdefault(str(surah), {})[str(ayah)] = entries
+
+              stats['variant'] = len(variants)
+              print(json.dumps(stats, indent=1))
+              for key, index, drawn, heard in variants[:20]:
+                  print('variant %s word %d: drawn %r heard %r' % (key, index, drawn, heard))
+              for problem in problems[:20]:
+                  print('problem', problem)
+
+              ok = (stats['missing'] == 0 and stats['pause_crossings'] == 0
+                    and not problems and len(variants) <= 5)
+              if not ok:
+                  print('the map did not pass its checks', file=sys.stderr)
+                  return 1
+
+              os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+              with open(args.out, 'w', encoding='utf-8') as handle:
+                  json.dump(out, handle, ensure_ascii=False, separators=(',', ':'))
+              print('wrote %s (%.2f MB)' % (args.out, os.path.getsize(args.out) / 1048576.0))
+              return 0
+
+
+          if __name__ == '__main__':
+              sys.exit(main())
+          PY
 
       - name: Stamp asset URLs so a new deploy is never served from the old cache
         run: |
