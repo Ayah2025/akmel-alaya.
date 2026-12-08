@@ -40,7 +40,8 @@ jobs:
         # ayah in the same voice. Never hold a deploy on the download.
         continue-on-error: true
         run: |
-          python3 - <<'PY'
+          python3 - --mushaf assets/quran/mushaf.json --fetch \
+            --out build/web/assets/quran/word_timings.json <<'PY'
           """Build the word-by-word timing map for the mushaf screen.
 
           The mushaf draws its own Uthmani text, word by word. Al-Ajmi's recitation
@@ -342,7 +343,8 @@ jobs:
       - name: Fill in the offline cache list for the service worker
         run: |
           cd build/web
-          python3 - <<'PY'
+          python3 - --mushaf assets/quran/mushaf.json --fetch \
+            --out build/web/assets/quran/word_timings.json <<'PY'
           import json, os
           # The shell, the fonts and the mushaf text are saved up front; the
           # drawing engine and the story media are saved as they are used.
