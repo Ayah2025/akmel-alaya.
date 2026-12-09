@@ -31,12 +31,18 @@ class Story {
   final String cover;
   final List<StoryPage> pages;
 
+  /// When true the pages carry no asset paths: text, verse, illustration and
+  /// narration all live in assets/stories/ID/pN.json, so the story ships as
+  /// plain text and needs no binary files in the repository.
+  final bool bundled;
+
   const Story({
     required this.id,
     required this.title,
     required this.subtitle,
     required this.cover,
     required this.pages,
+    this.bundled = false,
   });
 }
 
@@ -777,7 +783,66 @@ const Story yusuf = Story(
   ],
 );
 
-const List<Story> allStories = [abuAlFeel, yunus, nuh, kahf, ibrahim, sulaiman, ayoub, musa, yusuf];
+
+const Story adam = Story(
+  id: 'adam',
+  title: 'آدم عليه السلام',
+  subtitle: 'أبو البشر',
+  cover: '',
+  bundled: true,
+  pages: [
+    StoryPage(
+      text: 'قبل أن يوجد البشر، خلق الله آدم من طين، ونفخ فيه من روحه، وأمر الملائكة أن يسجدوا له. فسجدوا جميعاً إلا إبليس، استكبر ورفض.',
+      image: '',
+      narration: '',
+      verseText: 'فَإِذَا سَوَّيْتُهُۥ وَنَفَخْتُ فِيهِ مِن رُّوحِى فَقَعُوا۟ لَهُۥ سَٰجِدِينَ',
+      verseSurah: 15,
+      verseAyahs: [29],
+    ),
+    StoryPage(
+      text: 'أسكن الله آدم وزوجته الجنة، وأذن لهما أن يأكلا منها رغداً، ونهاهما عن شجرة واحدة. فكانا في نعيم وسعادة.',
+      image: '',
+      narration: '',
+      verseText: 'وَقُلْنَا يَٰٓـَٔادَمُ ٱسْكُنْ أَنتَ وَزَوْجُكَ ٱلْجَنَّةَ وَكُلَا مِنْهَا رَغَدًا حَيْثُ شِئْتُمَا وَلَا تَقْرَبَا هَٰذِهِ ٱلشَّجَرَةَ فَتَكُونَا مِنَ ٱلظَّٰلِمِينَ',
+      verseSurah: 2,
+      verseAyahs: [35],
+    ),
+    StoryPage(
+      text: 'لكن الشيطان وسوس لهما، وأقسم أنه ناصح لهما، حتى أكلا من الشجرة. فبدت لهما سوآتهما، وطفقا يخصفان عليهما من ورق الجنة.',
+      image: '',
+      narration: '',
+      verseText: 'فَدَلَّىٰهُمَا بِغُرُورٍۢ ۚ فَلَمَّا ذَاقَا ٱلشَّجَرَةَ بَدَتْ لَهُمَا سَوْءَٰتُهُمَا وَطَفِقَا يَخْصِفَانِ عَلَيْهِمَا مِن وَرَقِ ٱلْجَنَّةِ ۖ وَنَادَىٰهُمَا رَبُّهُمَآ أَلَمْ أَنْهَكُمَا عَن تِلْكُمَا ٱلشَّجَرَةِ وَأَقُل لَّكُمَآ إِنَّ ٱلشَّيْطَٰنَ لَكُمَا عَدُوٌّۭ مُّبِينٌۭ',
+      verseSurah: 7,
+      verseAyahs: [22],
+    ),
+    StoryPage(
+      text: 'ندم آدم وزوجه، وتعلّم آدم من ربه كلمات يدعو بها، فقال: ربنا ظلمنا أنفسنا وإن لم تغفر لنا وترحمنا لنكونن من الخاسرين. فتاب الله عليه.',
+      image: '',
+      narration: '',
+      verseText: 'فَتَلَقَّىٰٓ ءَادَمُ مِن رَّبِّهِۦ كَلِمَٰتٍۢ فَتَابَ عَلَيْهِ ۚ إِنَّهُۥ هُوَ ٱلتَّوَّابُ ٱلرَّحِيمُ',
+      verseSurah: 2,
+      verseAyahs: [37],
+    ),
+    StoryPage(
+      text: 'فأهبطهما الله إلى الأرض، وبدأت حياة الناس. ووعد الله آدم أن من اتبع هداه فلا يضل ولا يشقى، ومن ذريته جاء الأنبياء.',
+      image: '',
+      narration: '',
+      verseText: 'قَالَ ٱهْبِطَا مِنْهَا جَمِيعًۢا ۖ بَعْضُكُمْ لِبَعْضٍ عَدُوٌّۭ ۖ فَإِمَّا يَأْتِيَنَّكُم مِّنِّى هُدًى فَمَنِ ٱتَّبَعَ هُدَاىَ فَلَا يَضِلُّ وَلَا يَشْقَىٰ',
+      verseSurah: 20,
+      verseAyahs: [123],
+    ),
+    StoryPage(
+      text: 'وكبر أولاد آدم، وكان أول ظلم في الأرض بين ابنين له: تقبّل الله قربان أحدهما، فحسده الآخر وقتله، ثم ندم حين بعث الله غراباً يريه كيف يواري سوأة أخيه.',
+      image: '',
+      narration: '',
+      verseText: 'فَبَعَثَ ٱللَّهُ غُرَابًۭا يَبْحَثُ فِى ٱلْأَرْضِ لِيُرِيَهُۥ كَيْفَ يُوَٰرِى سَوْءَةَ أَخِيهِ ۚ قَالَ يَٰوَيْلَتَىٰٓ أَعَجَزْتُ أَنْ أَكُونَ مِثْلَ هَٰذَا ٱلْغُرَابِ فَأُوَٰرِىَ سَوْءَةَ أَخِى ۖ فَأَصْبَحَ مِنَ ٱلنَّٰدِمِينَ',
+      verseSurah: 5,
+      verseAyahs: [31],
+    ),
+  ],
+);
+
+const List<Story> allStories = [adam, abuAlFeel, yunus, nuh, kahf, ibrahim, sulaiman, ayoub, musa, yusuf];
 
 
 /// Arabic names for the surahs the stories quote.
