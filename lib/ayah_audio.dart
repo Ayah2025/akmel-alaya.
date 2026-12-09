@@ -11,6 +11,9 @@ abstract class AyahPlayer {
   /// Plays a bundled asset, given its asset key (assets/stories/...).
   Future<void> playAsset(String assetKey);
 
+  /// Plays audio carried inline as a data URI (stories bundled as JSON).
+  Future<void> playDataUri(String dataUri);
+
   Future<void> pause();
 
   Future<void> resume();
@@ -62,6 +65,12 @@ class AyahAudio implements AyahPlayer {
     }
     if (!kIsWeb) await _player.stop();
     await _player.play(source);
+  }
+
+  @override
+  Future<void> playDataUri(String dataUri) async {
+    if (!kIsWeb) await _player.stop();
+    await _player.play(UrlSource(dataUri));
   }
 
   @override
