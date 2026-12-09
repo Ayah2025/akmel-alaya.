@@ -891,7 +891,23 @@ const Story shuaib = Story(
   ],
 );
 
-const List<Story> allStories = [adam, hud, salih, shuaib, abuAlFeel, yunus, nuh, kahf, ibrahim, sulaiman, ayoub, musa, yusuf];
+const Story dawud = Story(
+  id: 'dawud',
+  title: 'داود عليه السلام',
+  subtitle: 'نبي وملك عادل',
+  cover: '',
+  bundled: true,
+  pages: [
+    StoryPage(text: 'كان داودُ نبيًّا قويًّا، كثيرَ الرجوعِ إلى الله. وكان الناسُ يحبّونه لعدلِهِ وصدقِه.', image: '', narration: '', verseText: 'ٱصْبِرْ عَلَىٰ مَا يَقُولُونَ وَٱذْكُرْ عَبْدَنَا دَاوُۥدَ ذَا ٱلْأَيْدِ ۖ إِنَّهُۥٓ أَوَّابٌ', verseSurah: 38, verseAyahs: [17]),
+    StoryPage(text: 'أكرمَهُ اللهُ فسخّرَ له الجبالَ والطيرَ تسبّحُ معه، وجعلَ الحديدَ لَيّنًا في يدِه.', image: '', narration: '', verseText: 'وَلَقَدْ ءَاتَيْنَا دَاوُۥدَ مِنَّا فَضْلًۭا ۖ يَٰجِبَالُ أَوِّبِى مَعَهُۥ وَٱلطَّيْرَ ۖ وَأَلَنَّا لَهُ ٱلْحَدِيدَ', verseSurah: 34, verseAyahs: [10]),
+    StoryPage(text: 'فصنعَ منه دروعًا تحمي الناسَ في الحرب، وكان يأكلُ من عملِ يدِه.', image: '', narration: '', verseText: 'وَعَلَّمْنَٰهُ صَنْعَةَ لَبُوسٍۢ لَّكُمْ لِتُحْصِنَكُم مِّنۢ بَأْسِكُمْ ۖ فَهَلْ أَنتُمْ شَٰكِرُونَ', verseSurah: 21, verseAyahs: [80]),
+    StoryPage(text: 'وشدّدَ اللهُ مُلكَه، وأعطاه الحكمةَ وحُسنَ الحكمِ بين الناس.', image: '', narration: '', verseText: 'وَشَدَدْنَا مُلْكَهُۥ وَءَاتَيْنَٰهُ ٱلْحِكْمَةَ وَفَصْلَ ٱلْخِطَابِ', verseSurah: 38, verseAyahs: [20]),
+    StoryPage(text: 'وعلّمَهُ اللهُ علمًا نافعًا، فحمدَ اللهَ على فضلِه.', image: '', narration: '', verseText: 'وَلَقَدْ ءَاتَيْنَا دَاوُۥدَ وَسُلَيْمَٰنَ عِلْمًۭا ۖ وَقَالَا ٱلْحَمْدُ لِلَّهِ ٱلَّذِى فَضَّلَنَا عَلَىٰ كَثِيرٍۢ مِّنْ عِبَادِهِ ٱلْمُؤْمِنِينَ', verseSurah: 27, verseAyahs: [15]),
+    StoryPage(text: 'وقال له ربُّه: احكمْ بين الناسِ بالحقِّ ولا تتّبعِ الهوى. فبقيَ داودُ مثالًا للعدلِ والشكر.', image: '', narration: '', verseText: 'يَٰدَاوُۥدُ إِنَّا جَعَلْنَٰكَ خَلِيفَةًۭ فِى ٱلْأَرْضِ فَٱحْكُم بَيْنَ ٱلنَّاسِ بِٱلْحَقِّ وَلَا تَتَّبِعِ ٱلْهَوَىٰ فَيُضِلَّكَ عَن سَبِيلِ ٱللَّهِ ۚ إِنَّ ٱلَّذِينَ يَضِلُّونَ عَن سَبِيلِ ٱللَّهِ لَهُمْ عَذَابٌۭ شَدِيدٌۢ بِمَا نَسُوا۟ يَوْمَ ٱلْحِسَابِ', verseSurah: 38, verseAyahs: [26]),
+  ],
+);
+
+const List<Story> allStories = [adam, hud, salih, shuaib, dawud, abuAlFeel, yunus, nuh, kahf, ibrahim, sulaiman, ayoub, musa, yusuf];
 
 
 /// Arabic names for the surahs the stories quote.
