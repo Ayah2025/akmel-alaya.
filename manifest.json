@@ -1,0 +1,46 @@
+{
+    "name": "أكمل الآية",
+    "short_name": "أكمل الآية",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F8F5EC",
+    "theme_color": "#124C3A",
+    "description": "حفظ ومراجعة القرآن الكريم بصوت الشيخ أحمد بن علي العجمي",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "lang": "ar",
+    "dir": "rtl",
+    "scope": ".",
+    "display_override": [
+        "standalone",
+        "minimal-ui"
+    ],
+    "categories": [
+        "education",
+        "kids"
+    ]
+}

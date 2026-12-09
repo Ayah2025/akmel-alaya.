@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/akmel-alaya./">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="أكمل الآية - حفظ ومراجعة القرآن الكريم بصوت الشيخ أحمد بن علي العجمي">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="أكمل الآية">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <meta name="theme-color" content="#124C3A">
+  <title>أكمل الآية</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #124C3A;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      transition: opacity .35s ease;
+    }
+    #splash img { width: 132px; height: 132px; border-radius: 30px; }
+    #splash .title {
+      color: #D5AE69; margin-top: 20px; font-size: 22px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="title">أكمل الآية</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('splash');
+      if (!splash) return;
+      splash.classList.add('hide');
+      setTimeout(function () { splash.remove(); }, 400);
+    });
+
+    // A phone that keeps the app's saved copy from an older deploy can sit on
+    // this screen forever with nothing to press. Throw the saved copy away and
+    // load the app fresh.
+    function freshStart() {
+      // A fresh address, so the browser cannot answer from its own copy of
+      // the page from the build before.
+      var done = function () {
+        location.replace(location.pathname + '?_f=' + Date.now());
+      };
+      if (!('serviceWorker' in navigator) || !window.caches) { done(); return; }
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (r) { return r.unregister(); }));
+      }).then(function () {
+        return caches.keys();
+      }).then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }).then(done).catch(done);
+    }
+
+    // ?fresh=1 in the address is the same thing without pressing anything.
+    if (/[?&]fresh=1/.test(location.search)) freshStart();
+
+    // If the app has not drawn anything after a while, say so and give her a
+    // button instead of leaving her on a dead screen.
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var splash = document.getElementById('splash');
+        if (!splash || document.getElementById('splash-slow')) return;
+        var box = document.createElement('div');
+        box.id = 'splash-slow';
+        box.style.cssText = 'margin-top:26px;text-align:center;padding:0 28px;';
+        var text = document.createElement('p');
+        text.textContent = 'التحميل واخد وقت أطول من المعتاد. لو الشاشة وقفت كده، اضغطي الزرار.';
+        text.style.cssText = 'color:#F3E6C8;font-size:15px;line-height:1.9;margin:0 0 14px;';
+        var button = document.createElement('button');
+        button.textContent = 'إعادة المحاولة';
+        button.style.cssText = 'background:#D5AE69;color:#124C3A;border:0;border-radius:14px;' +
+          'padding:12px 26px;font-size:17px;font-weight:700;font-family:inherit;';
+        button.onclick = freshStart;
+        box.appendChild(text);
+        box.appendChild(button);
+        splash.appendChild(box);
+      }, 25000);
+    });
+
+    // A short, calm line after a few seconds so a slow first visit does not
+    // look frozen. It goes away when the retry box takes over.
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var splash = document.getElementById('splash');
+        if (!splash || document.getElementById('splash-slow') || document.getElementById('splash-hint')) return;
+        var hint = document.createElement('p');
+        hint.id = 'splash-hint';
+        hint.textContent = 'بنجهّز التطبيق، أول مرة بياخد شوية وقت...';
+        hint.style.cssText = 'color:#F3E6C8;font-size:15px;margin:22px 0 0;text-align:center;padding:0 28px;';
+        splash.appendChild(hint);
+      }, 4000);
+      setTimeout(function () {
+        var hint = document.getElementById('splash-hint');
+        if (hint) hint.remove();
+      }, 24900);
+    });
+  </script>
+  <!--
+    You can customize the "flutter_bootstrap.js?v=62634353" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script>
+    // Save the app, its fonts and the mushaf text on the phone, so the mushaf
+    // still opens and reads with the network cut.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+  <script src="flutter_bootstrap.js?v=62634353" async></script>
+</body>
+</html>
