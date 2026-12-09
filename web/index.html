@@ -116,7 +116,25 @@
         box.appendChild(text);
         box.appendChild(button);
         splash.appendChild(box);
-      }, 15000);
+      }, 25000);
+    });
+
+    // A short, calm line after a few seconds so a slow first visit does not
+    // look frozen. It goes away when the retry box takes over.
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var splash = document.getElementById('splash');
+        if (!splash || document.getElementById('splash-slow') || document.getElementById('splash-hint')) return;
+        var hint = document.createElement('p');
+        hint.id = 'splash-hint';
+        hint.textContent = 'بنجهّز التطبيق، أول مرة بياخد شوية وقت...';
+        hint.style.cssText = 'color:#F3E6C8;font-size:15px;margin:22px 0 0;text-align:center;padding:0 28px;';
+        splash.appendChild(hint);
+      }, 4000);
+      setTimeout(function () {
+        var hint = document.getElementById('splash-hint');
+        if (hint) hint.remove();
+      }, 24900);
     });
   </script>
   <!--
