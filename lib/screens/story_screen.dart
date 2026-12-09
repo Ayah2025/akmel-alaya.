@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../ayah_audio.dart';
@@ -31,18 +35,46 @@ class _StoryScreenState extends State<StoryScreen> {
   String status = '';
   int playbackId = 0;
 
+  /// Bundled stories keep their pages in assets/stories/ID/pN.json.
+  final Map<int, Map<String, dynamic>> _bundle = {};
+  Uint8List? _illustration;
+
   StoryPage get page => widget.story.pages[index];
+
+  Future<Map<String, dynamic>?> _loadPage(int i) async {
+    if (!widget.story.bundled) return null;
+    var data = _bundle[i];
+    if (data == null) {
+      try {
+        final raw = await rootBundle.loadString(
+          'assets/stories/${widget.story.id}/p${i + 1}.json',
+        );
+        data = jsonDecode(raw) as Map<String, dynamic>;
+        _bundle[i] = data;
+      } catch (_) {
+        return null;
+      }
+    }
+    if (mounted && index == i) {
+      final bytes = base64Decode(data['image'] as String);
+      if (_illustration == null) setState(() => _illustration = bytes);
+    }
+    return data;
+  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _precacheNearby());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _precacheNearby();
+      _loadPage(index);
+    });
   }
 
   /// Keeps the neighbouring pages decoded so a page change never shows an
   /// empty illustration slot while the image decodes.
   void _precacheNearby() {
-    if (!mounted) return;
+    if (!mounted || widget.story.bundled) return;
     for (final i in [index - 1, index + 1]) {
       if (i < 0 || i >= widget.story.pages.length) continue;
       precacheImage(AssetImage(widget.story.pages[i].image), context);
@@ -74,7 +106,14 @@ class _StoryScreenState extends State<StoryScreen> {
     });
 
     try {
-      await widget.audio.playAsset(page.narration);
+      final bundled = await _loadPage(index);
+      if (bundled != null) {
+        await widget.audio.playDataUri(
+          'data:audio/mpeg;base64,${bundled['audio']}',
+        );
+      } else {
+        await widget.audio.playAsset(page.narration);
+      }
       if (!mounted || id != playbackId) return;
       setState(() {
         status = 'الحكاية بتتحكي...';
@@ -158,8 +197,10 @@ class _StoryScreenState extends State<StoryScreen> {
       index = target;
       playing = false;
       status = '';
+      _illustration = null;
     });
     _precacheNearby();
+    _loadPage(target);
     _maybeAwardStar();
     if (autoplay) {
       _playNarration();
@@ -214,7 +255,16 @@ class _StoryScreenState extends State<StoryScreen> {
                               child: SizedBox(
                                 height: h,
                                 width: double.infinity,
-                                child: Image.asset(
+                                child: widget.story.bundled
+                                    ? (_illustration != null
+                                          ? Image.memory(
+                                              _illustration!,
+                                              fit: BoxFit.cover,
+                                            )
+                                          : const ColoredBox(
+                                              color: Color(0xFFE8EFE6),
+                                            ))
+                                    : Image.asset(
                                   page.image,
                                   fit: BoxFit.cover,
                                   frameBuilder: (context, child, frame, sync) {
