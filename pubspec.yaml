@@ -42,6 +42,8 @@ flutter:
     - assets/stories/salih/
     - assets/stories/shuaib/
     - assets/stories/dawud/
+    - assets/stories/muhammad/
+    - assets/stories/isa/
 
   fonts:
     - family: AmiriQuran
