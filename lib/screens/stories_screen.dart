@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../ayah_audio.dart';
@@ -58,17 +62,8 @@ class StoriesScreen extends StatelessWidget {
                                 ),
                                 child: AspectRatio(
                                   aspectRatio: 16 / 9,
-                                  child: story.cover.isEmpty
-                                      ? const ColoredBox(
-                                          color: Color(0xFFE8EFE6),
-                                          child: Center(
-                                            child: Icon(
-                                              Icons.auto_stories,
-                                              size: 44,
-                                              color: kGreen,
-                                            ),
-                                          ),
-                                        )
+                                  child: story.bundled
+                                      ? _BundledCover(storyId: story.id)
                                       : Image.asset(
                                           story.cover,
                                           fit: BoxFit.cover,
@@ -146,5 +141,54 @@ class StoriesScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+/// Cover art for a story that ships as JSON: the picture is base64 inside
+/// assets/stories/ID/cover.json, so the repository needs no binary file.
+class _BundledCover extends StatefulWidget {
+  final String storyId;
+
+  const _BundledCover({required this.storyId});
+
+  @override
+  State<_BundledCover> createState() => _BundledCoverState();
+}
+
+class _BundledCoverState extends State<_BundledCover> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final raw = await rootBundle.loadString(
+        'assets/stories/${widget.storyId}/cover.json',
+      );
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final bytes = base64Decode(data['image'] as String);
+      if (mounted) setState(() => _bytes = bytes);
+    } catch (_) {
+      // No cover yet: the placeholder below stays.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _bytes;
+    if (bytes == null) {
+      return const ColoredBox(
+        color: Color(0xFFE8EFE6),
+        child: Center(
+          child: Icon(Icons.auto_stories, size: 44, color: kGreen),
+        ),
+      );
+    }
+    return Image.memory(bytes, fit: BoxFit.cover);
   }
 }
