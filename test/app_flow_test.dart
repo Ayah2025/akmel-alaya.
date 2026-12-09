@@ -287,7 +287,7 @@ void main() {
 
   testWidgets('story reader pages through and recites the verse with the reciter',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.physicalSize = const Size(1200, 12000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final player = FakePlayer();
@@ -362,7 +362,7 @@ void main() {
   });
 
   testWidgets('story narration plays the bundled page audio', (tester) async {
-    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.physicalSize = const Size(1200, 12000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final player = FakePlayer();
