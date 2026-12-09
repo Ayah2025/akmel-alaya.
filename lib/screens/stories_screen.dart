@@ -58,10 +58,21 @@ class StoriesScreen extends StatelessWidget {
                                 ),
                                 child: AspectRatio(
                                   aspectRatio: 16 / 9,
-                                  child: Image.asset(
-                                    story.cover,
-                                    fit: BoxFit.cover,
-                                  ),
+                                  child: story.cover.isEmpty
+                                      ? const ColoredBox(
+                                          color: Color(0xFFE8EFE6),
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.auto_stories,
+                                              size: 44,
+                                              color: kGreen,
+                                            ),
+                                          ),
+                                        )
+                                      : Image.asset(
+                                          story.cover,
+                                          fit: BoxFit.cover,
+                                        ),
                                 ),
                               ),
                               Padding(
