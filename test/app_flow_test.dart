@@ -29,6 +29,9 @@ class FakePlayer implements AyahPlayer {
   Future<void> playAsset(String assetKey) async => assets.add(assetKey);
 
   @override
+  Future<void> playDataUri(String dataUri) async => played.add(dataUri);
+
+  @override
   Future<void> pause() async {}
 
   @override
